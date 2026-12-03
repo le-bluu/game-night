@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chain Reaction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/gamekit.css">
+<style>
+  :root {
+    --panel: #10294a;
+    --panel-2: #081830;
+    --cyan: var(--accent-2, #22d3ee);
+    --cyan-deep: #0e7490;
+    --pink: #f472b6;
+    --gold: var(--accent, #fcd34d);
+    --gold-deep: var(--accent-deep, #b98900);
+    --ink: #04101f;
+    --soft: #cfe6ff;
+    --muted: #87a6c9;
+    --line: #224a7a;
+    --bad: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% -10%, var(--bg-1, #1b4d8c) 0%, var(--bg-2, #0a1f3f) 45%, var(--bg-3, #020812) 100%) fixed;
+    color: #fff;
+    font-family: Nunito, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  [hidden] { display: none !important; }
+  .display { font-family: var(--font-display, "Russo One"), Impact, sans-serif; font-weight: 400; letter-spacing: .5px; text-transform: uppercase; }
+  .cyan { color: var(--cyan); }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .dot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; vertical-align: -1px; margin-right: 6px; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+  .muted { color: var(--muted); font-weight: 700; }
+
+  /* Buttons */
+  .btn { border: 0; border-radius: 14px; padding: 12px 20px; font-weight: 900; transition: transform .1s, box-shadow .1s, filter .15s, opacity .15s; }
+  .btn.primary { background: var(--gold); color: var(--ink); box-shadow: 0 5px 0 var(--gold-deep); }
+  .btn.primary:not(:disabled):hover { filter: brightness(1.06); }
+  .btn.primary:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px 0 var(--gold-deep); }
+  .btn.cyan-btn { background: var(--cyan); color: var(--ink); box-shadow: 0 5px 0 var(--cyan-deep); }
+  .btn.ghost { background: rgba(255,255,255,.04); color: var(--soft); border: 2px solid #2f5d96; }
+  .btn.ghost:not(:disabled):hover { border-color: var(--cyan); color: #fff; }
+  .btn.no { background: var(--bad); color: #fff; box-shadow: 0 5px 0 #8a1414; }
+  .btn:disabled { opacity: .4; }
+  .btn.big { width: 100%; font-family: var(--font-display, "Russo One"), sans-serif; font-weight: 400; font-size: 24px; text-transform: uppercase; padding: 13px; }
+  .btn.sm { padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+
+  /* Setup */
+  #setup { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  .setup-card {
+    width: 100%; max-width: 660px; text-align: center;
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border: 3px solid var(--cyan); border-radius: 24px; padding: 26px clamp(18px, 5vw, 36px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 60px rgba(34,211,238,.15), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .demo { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+  .demo span { font-family: var(--font-display, "Russo One"), sans-serif; font-size: 14px; letter-spacing: 3px; padding: 3px 10px; border-radius: 6px; background: #fff; color: var(--ink); }
+  .demo span.h { background: #0b2445; color: var(--cyan); border: 1px solid var(--cyan); }
+  .demo i { width: 2px; height: 6px; background: var(--cyan); }
+  .title { margin: 12px 0 0; line-height: 1; font-size: clamp(34px, 9vw, 58px); }
+  .title .a { color: #fff; text-shadow: 0 0 20px rgba(34,211,238,.6); }
+  .title .b { display: block; color: var(--cyan); text-shadow: 0 3px 0 #064e63, 0 0 30px rgba(34,211,238,.5); }
+  .sub { color: var(--soft); font-weight: 700; margin: 14px 0 6px; font-size: 17px; }
+  .howto { list-style: none; padding: 0; margin: 0 auto; max-width: 500px; text-align: left; color: #b2cae6; font-size: 15px; font-weight: 600; display: grid; gap: 3px; }
+  .howto li::before { content: "⛓ "; }
+  .section-label { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 2px 8px; font-weight: 900; color: var(--soft); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+  .section-label .count { color: var(--muted); font-weight: 700; text-transform: none; letter-spacing: 0; }
+  .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+  .name-field { display: flex; align-items: center; gap: 8px; background: #061327; border: 2px solid var(--line); border-radius: 14px; padding: 5px 6px 5px 8px; transition: border-color .15s; }
+  .name-field:focus-within { border-color: var(--c); }
+  .num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--c); color: var(--ink); display: grid; place-items: center; font-family: var(--font-display, "Russo One"), sans-serif; font-size: 15px; }
+  .name-field input { flex: 1; min-width: 0; background: transparent; border: 0; color: #fff; font-size: 19px; font-weight: 800; padding: 8px 2px; outline: none; }
+  .name-field input::placeholder, .text-field input::placeholder { color: #55779f; }
+  .remove { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; }
+  .remove:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .add-player { margin-top: 10px; width: 100%; border: 2px dashed #2f5d96; background: transparent; color: var(--soft); border-radius: 14px; padding: 10px; font-weight: 900; font-size: 16px; }
+  .add-player:hover { border-color: var(--cyan); color: #fff; }
+  .text-field { display: block; background: #061327; border: 2px solid var(--line); border-radius: 14px; padding: 4px 14px; }
+  .text-field:focus-within { border-color: var(--cyan); }
+  .text-field input { width: 100%; background: transparent; border: 0; color: #fff; font-size: 18px; font-weight: 800; padding: 9px 0; outline: none; }
+  .options-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 24px; margin: 18px 0; color: var(--soft); font-weight: 700; }
+  .options-row select { background: #061327; color: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; font-weight: 800; }
+  .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--cyan); }
+  #resumeBtn { width: 100%; margin-top: 12px; }
+
+  /* Game */
+  #game { min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: 16px; padding: 10px 16px; max-width: 1280px; width: 100%; margin: 0 auto; }
+  .brand { font-size: 22px; white-space: nowrap; }
+  .round-label { flex: 1; text-align: center; font-weight: 900; font-size: clamp(15px, 1.8vw, 20px); color: var(--soft); text-transform: uppercase; letter-spacing: 1.5px; }
+  .round-label b { color: var(--gold); }
+  .guess-clock { display: inline-flex; }
+  .guess-clock .gk-clock { --clock: 46px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(8px, 1.4vh, 14px); padding: 0 16px; max-width: 1280px; width: 100%; margin: 0 auto; }
+
+  .chain { display: flex; flex-direction: column; align-items: center; }
+  .link { width: 4px; height: clamp(4px, .8vh, 8px); background: linear-gradient(180deg, var(--cyan), #0b4f6b); border-radius: 2px; }
+  .crow { position: relative; display: flex; align-items: center; gap: 12px; }
+  .side-btn { position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; border: 2px solid var(--cyan); background: rgba(34,211,238,.1); color: var(--cyan); border-radius: 999px; padding: 6px 14px; font-weight: 900; font-size: 14px; animation: nudge 1.4s ease-in-out infinite; }
+  .side-btn:hover { background: var(--cyan); color: var(--ink); }
+  .side-btn.left { right: calc(100% + 14px); }
+  .side-btn.right { left: calc(100% + 14px); }
+  @keyframes nudge { 50% { box-shadow: 0 0 16px rgba(34,211,238,.6); } }
+  .word { display: flex; gap: clamp(3px, .5vw, 6px); padding: 3px; border-radius: 12px; border: 2px solid transparent; transition: border-color .2s, box-shadow .2s, background .2s; }
+  .word.pickable { cursor: pointer; border-color: rgba(34,211,238,.5); }
+  .word.pickable:hover { background: rgba(34,211,238,.08); }
+  .word.target { border-color: var(--gold); background: rgba(252,211,77,.08); box-shadow: 0 0 22px rgba(252,211,77,.35); }
+  .tile { width: clamp(30px, min(4.2vw, 5vh), 52px); height: clamp(32px, min(4.8vw, 5.6vh), 58px); border-radius: 8px; display: grid; place-items: center; font-family: var(--font-display, "Russo One"), sans-serif; font-size: clamp(18px, min(2.8vw, 3.4vh), 34px); }
+  .tile.hid { background: #0b2445; border: 2px solid #1f4f86; color: transparent; }
+  .tile.hint { background: #fff; color: var(--ink); box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); }
+  .tile.hint.new { animation: flipIn .45s ease; }
+  .word.solved .tile { background: linear-gradient(180deg, #67e8f9, #06b6d4); color: var(--ink); border: 0; }
+  .word.given .tile { background: linear-gradient(180deg, #fde68a, var(--gold)); color: var(--ink); }
+  .word.missed .tile { background: #3b4f6b; color: #cbd5e1; }
+  .word.solved.new .tile { animation: flipIn .45s ease; }
+  @keyframes flipIn { from { transform: rotateY(90deg); } }
+
+  .worth { min-height: 26px; font-weight: 900; color: var(--gold); font-size: clamp(15px, 1.7vw, 19px); }
+  .message { min-height: 28px; text-align: center; font-weight: 800; font-size: clamp(16px, 1.9vw, 22px); color: var(--soft); max-width: 900px; }
+  .message b { color: #fff; }
+  .message .good { color: #86efac; }
+  .message .bad { color: #fca5a5; }
+  .controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; min-height: 50px; }
+  .controls .btn { font-size: 17px; padding: 11px 18px; }
+  .guess { background: #fff; color: var(--ink); border: 0; border-radius: 12px; padding: 11px 14px; font-size: 19px; font-weight: 800; width: min(320px, 80vw); text-transform: uppercase; letter-spacing: 2px; }
+  .timer { font-family: var(--font-display, "Russo One"), sans-serif; font-size: 34px; color: var(--gold); min-width: 74px; text-align: center; }
+  .timer.out { color: #fca5a5; }
+
+  .scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 12px; padding: 14px 16px 14px; max-width: 1280px; width: 100%; margin: 0 auto; }
+  .pcard { position: relative; flex: 1 1 130px; max-width: 230px; text-align: center; padding: 8px 10px 8px; border-radius: 14px; background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 2px solid #1d3e6b; border-top: 6px solid var(--c); transition: transform .2s, box-shadow .2s, border-color .2s; }
+  .pcard.active { border-color: var(--cyan); border-top-color: var(--c); transform: translateY(-4px); box-shadow: 0 0 0 3px rgba(34,211,238,.25), 0 8px 30px rgba(34,211,238,.25); }
+  .pname { display: block; max-width: 100%; margin: 0 auto; padding: 0; background: none; border: 0; color: #fff; font-weight: 900; font-size: clamp(15px, 1.5vw, 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pname:not(:disabled):hover { text-decoration: underline; text-decoration-color: var(--c); }
+  .pname:disabled { opacity: 1; }
+  .pscore { font-family: var(--font-display, "Russo One"), sans-serif; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.2; color: var(--cyan); }
+  .pscore.bump { animation: bump .5s ease; }
+  @keyframes bump { 40% { transform: scale(1.25); } }
+  .turn-tag { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--cyan); color: var(--ink); font-size: 11px; font-weight: 900; padding: 2px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+
+  /* Overlay */
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(2,6,16,.84); backdrop-filter: blur(4px); animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { transform: scale(.92); opacity: 0; } }
+  .ocard { width: 100%; max-width: 600px; max-height: calc(100vh - 32px); overflow: auto; text-align: center; padding: 26px clamp(18px, 5vw, 36px); background: linear-gradient(180deg, #14396a, #081830); border: 3px solid var(--cyan); border-radius: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: pop .3s cubic-bezier(.2,1.4,.4,1); }
+  .o-kicker { text-transform: uppercase; letter-spacing: 3px; font-weight: 900; color: var(--soft); font-size: 14px; }
+  .o-title { margin: 6px 0 10px; font-size: clamp(28px, 5.5vw, 46px); line-height: 1.05; color: var(--gold); }
+  .o-text { font-size: 18px; font-weight: 700; color: var(--soft); margin: 8px 0 14px; }
+  .o-text b { color: #fff; }
+  .o-chain { font-family: var(--font-display, "Russo One"), sans-serif; letter-spacing: 1px; color: var(--cyan); font-size: 16px; margin: 4px 0 14px; line-height: 1.6; }
+  .prize { display: flex; align-items: center; gap: 16px; margin: 16px 0; padding: 14px 18px; text-align: left; background: #061327; border: 2px dashed var(--gold); border-radius: 16px; }
+  .prize .icon { font-size: 44px; }
+  .prize-label { font-size: 12px; letter-spacing: 2px; color: var(--gold); font-weight: 900; }
+  .prize-name { font-weight: 900; font-size: 19px; overflow-wrap: anywhere; }
+  .standings { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 8px; }
+  .standings li { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 12px; background: #061327; border-left: 6px solid var(--c); font-weight: 800; font-size: 18px; }
+  .standings li.win { background: linear-gradient(90deg, rgba(34,211,238,.25), #061327); }
+  .standings .rank { width: 34px; color: var(--cyan); font-family: var(--font-display, "Russo One"), sans-serif; font-size: 18px; }
+  .standings .nm { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .standings .sc { font-family: var(--font-display, "Russo One"), sans-serif; font-size: 20px; color: var(--cyan); }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .row .btn { font-size: 18px; padding: 13px 26px; }
+
+  .confetti { position: fixed; top: -20px; z-index: 30; width: 10px; height: 14px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(760deg); } }
+
+  @media (max-width: 900px) {
+    .topbar { flex-wrap: wrap; }
+    .brand { flex: 1; font-size: 18px; }
+    .round-label { order: 3; flex-basis: 100%; }
+    .side-btn { position: static; transform: none; }
+    .crow { flex-direction: column; gap: 4px; }
+    .crow .side-btn.left { order: -1; }
+    .tile { width: clamp(22px, 8.5vw, 40px); height: clamp(28px, 10vw, 46px); font-size: clamp(14px, 5vw, 26px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .confetti { display: none; }
+  }
+  /* Link back to the Game Night menu */
+  #setup { position: relative; padding-top: 64px; }
+  .home-link { position: absolute; top: 14px; left: 16px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.25); color: #fff; font-weight: 800; font-size: 14px; text-decoration: none; }
+  .home-link:hover { background: rgba(0,0,0,.55); border-color: rgba(255,255,255,.5); }
+</style>
+</head>
+<body>
+
+<section id="setup">
+  <a class="home-link" href="index.html">← All games</a>
+  <div class="setup-card">
+    <div class="demo" aria-hidden="true"><span>SNOW</span><i></i><span class="h">B _ _ _</span><i></i><span class="h">_ _ _ _</span><i></i><span>SERVICE</span></div>
+    <h1 class="title display"><span class="a">Chain</span><span class="b">Reaction</span></h1>
+    <p class="sub">You're the host! Every word links to the next one.</p>
+    <ul class="howto">
+      <li>Pick the word under the top or above the bottom, and get a letter.</li>
+      <li>Guess right with fewer letters showing to score more points — and keep going.</li>
+      <li>Guess wrong and the next player gets another letter on that word.</li>
+      <li>The leader finishes with a 60-second Speed Chain!</li>
+    </ul>
+    <form id="setupForm" autocomplete="off">
+      <div id="picker"></div>
+      <div class="section-label"><span>Players or teams</span><span class="count" id="playerCount"></span></div>
+      <div class="names" id="names"></div>
+      <button class="add-player" id="addPlayer" type="button">+ Add player</button>
+      <div class="section-label"><span>Prize</span></div>
+      <label class="text-field"><input id="prize" maxlength="60" placeholder="Ultimate bragging rights" aria-label="Prize"></label>
+      <div class="options-row">
+        <label>Chains:
+          <select id="rounds">
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="bonusOn" checked> Speed Chain at the end</label>
+      </div>
+      <button class="btn primary big" type="submit">Start Game</button>
+      <button class="btn ghost" type="button" id="resumeBtn" hidden></button>
+    </form>
+  </div>
+</section>
+
+<section id="game" hidden>
+  <header class="topbar">
+    <div class="brand display">⛓ <span class="cyan">Chain Reaction</span></div>
+    <div class="round-label" id="roundLabel"></div>
+    <span class="guess-clock" id="guessClock"></span>
+    <div class="actions">
+      <button class="btn ghost sm" id="cheatBtn" type="button" title="Opens the answers in a separate window — only share the game window!">Host answers</button>
+      <button class="btn ghost sm" id="addBtn" type="button">+ Player</button>
+      <button class="btn ghost sm" id="endBtn" type="button">End game</button>
+      <button class="btn ghost sm" id="setupBtn" type="button">Setup</button>
+    </div>
+  </header>
+  <main class="main">
+    <div class="chain" id="chain"></div>
+    <div class="worth" id="worth"></div>
+    <div class="message" id="message" role="status"></div>
+    <div class="controls" id="controls"></div>
+  </main>
+  <footer class="scores" id="scores"></footer>
+</section>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="ocard" id="ocard" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="shared/gamekit.js"></script>
+<script src="themes/index.js"></script>
+<script>
+// Each word pairs with the next one: SNOW+BALL, BALL+ROOM, ROOM+SERVICE...
+// Chains come from the chosen theme (themes/<id>.js → chain), topped up from Party Mix.
+// They are set when a game starts (and on resume) from state.content.
+let CHAINS = [], SPEED_CHAINS = [];
+const GAME = "chain";
+const POINTS_PER_LETTER = 10;
+const SPEED_SECONDS = 60;
+// Difficulty changes the rules: letters shown when a word is picked, and the Speed Chain's clock.
+const RULES = { easy: { start: 2, speed: 75 }, medium: { start: 1, speed: SPEED_SECONDS }, hard: { start: 0, speed: 45 } };
+const rules = () => RULES[GameNight.ruleLevel(state?.level)];
+const speedSeconds = () => rules().speed;
+const SPEED_POINTS = 100;
+const COLORS = ["#ff5c5c", "#4f9dff", "#ffd23f", "#3ee07a", "#c084fc", "#ff9a3c", "#ff6fb5", "#2dd4bf"];
+const MIN_PLAYERS = 2, MAX_PLAYERS = COLORS.length;
+const DEFAULT_PRIZE = "Ultimate bragging rights";
+const SAVE_KEY = "chain-reaction-save-v1";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const color = i => COLORS[i % COLORS.length];
+const dot = i => `<span class="dot" style="background:${color(i)}"></span>`;
+const clean = s => s.toUpperCase().replace(/[^A-Z]/g, "");
+
+// state: { players: [{name, score}], turn, rounds, roundIdx, order, round, bonusOn, speedIdx, speed, prize, finished }
+// round: { shown: [letters shown per word], status: [given|open|solved|missed], top, bottom, target, phase: pick|guess|done, msg }
+let state = null;
+let speedTimer = null;
+let shownScores = [];
+let lastFlip = null; // { word, letter } to animate just-revealed tiles
+
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (s && Array.isArray(s.players) && s.players.length && Array.isArray(s.order) && s.content && Array.isArray(s.content.chains)) return s;
+  } catch (e) {}
+  return null;
+}
+
+const words = () => state.speed ? SPEED_CHAINS[state.speedIdx] : CHAINS[state.order[state.roundIdx]];
+const R = () => state.speed || state.round;
+const player = () => state.players[state.turn];
+const worth = i => (words()[i].length - R().shown[i]) * POINTS_PER_LETTER * (state.roundIdx + 1);
+function setMsg(html) { R().msg = html; }
+
+function newRound() {
+  const w = words(), last = w.length - 1;
+  state.round = {
+    shown: w.map((x, i) => (i === 0 || i === last) ? x.length : 0),
+    status: w.map((_, i) => (i === 0 || i === last) ? "given" : "open"),
+    top: 0, bottom: last, target: null, phase: "pick", msg: "",
+  };
+  state.turn = state.roundIdx % state.players.length;
+  setMsg(pickPrompt());
+}
+
+const pickPrompt = () => `${dot(state.turn)}<b>${esc(player().name)}</b>, pick a word: <b>top</b> or <b>bottom</b>?`;
+const candidates = () => { const r = R(); return [...new Set([r.top + 1, r.bottom - 1])].filter(i => i > r.top && i < r.bottom); };
+
+/* ---------- Main rounds ---------- */
+function pickWord(i) {
+  const r = R();
+  if (r.phase !== "pick" || !candidates().includes(i)) return;
+  r.target = i;
+  r.phase = "guess";
+  // Never show the whole word: keep at least one letter hidden.
+  const reveals = Math.min(rules().start, words()[i].length - 1 - r.shown[i]);
+  for (let k = 0; k < reveals; k++) revealLetter(i);
+  setMsg(`${dot(state.turn)}<b>${esc(player().name)}</b>, what's the word?${r.shown[i] === 0 ? " No letters yet — big points if you get it!" : ""}`);
+  save();
+  renderAll();
+}
+
+function revealLetter(i) {
+  const r = R();
+  r.shown[i] = Math.min(words()[i].length, r.shown[i] + 1);
+  lastFlip = { word: i, letter: r.shown[i] - 1 };
+}
+
+function checkGuess() {
+  const input = $("#guessInput");
+  const guess = clean(input?.value || "");
+  if (!guess) { input?.focus(); return; }
+  input.value = "";
+  if (guess === words()[R().target]) right(); else wrong(guess);
+}
+
+function right() {
+  const r = R(), i = r.target, p = player();
+  const pts = worth(i);
+  if (r.shown[i] <= 1) GameNight.event(GAME, "early", { player: p.name });
+  p.score += pts;
+  r.status[i] = "solved";
+  r.shown[i] = words()[i].length;
+  if (i === r.top + 1) r.top = i; else r.bottom = i;
+  r.target = null;
+  lastFlip = { word: i, solved: true };
+  if (r.top + 1 >= r.bottom) {
+    r.phase = "done";
+    setMsg(`<span class="good">${esc(words()[i])}!</span> +${pts} for ${esc(p.name)}. That completes the chain!`);
+    save();
+    renderAll();
+    setTimeout(showRoundOver, 900);
+    return;
+  }
+  r.phase = "pick";
+  setMsg(`<span class="good">${esc(words()[i])}!</span> +${pts} for ${esc(p.name)}. ${pickPrompt()}`);
+  save();
+  renderAll();
+}
+
+function wrong(guess) {
+  const r = R(), i = r.target, p = player();
+  const said = guess ? `“${esc(guess)}” — ` : "";
+  GameNight.event(GAME, "wrong", { player: p.name });
+  state.turn = (state.turn + 1) % state.players.length;
+  revealLetter(i);
+  if (r.shown[i] >= words()[i].length) {
+    // Every letter is showing now — nobody scores it.
+    GameNight.event(GAME, "missed");
+    r.status[i] = "missed";
+    if (i === r.top + 1) r.top = i; else r.bottom = i;
+    r.target = null;
+    lastFlip = { word: i, solved: true };
+    if (r.top + 1 >= r.bottom) {
+      r.phase = "done";
+      setMsg(`${said}<span class="bad">nope!</span> The word was <b>${esc(words()[i])}</b>. That completes the chain!`);
+      save();
+      renderAll();
+      setTimeout(showRoundOver, 900);
+      return;
+    }
+    r.phase = "pick";
+    setMsg(`${said}<span class="bad">nope!</span> The word was <b>${esc(words()[i])}</b>. ${pickPrompt()}`);
+  } else {
+    setMsg(`${said}<span class="bad">sorry, ${esc(p.name)}!</span> Here's another letter. ${dot(state.turn)}<b>${esc(player().name)}</b>, your guess?`);
+  }
+  save();
+  renderAll();
+}
+
+function showRoundOver() {
+  const last = state.roundIdx + 1 >= state.rounds;
+  const next = last ? (state.bonusOn ? "On to the Speed Chain →" : "See final results 🏆") : "Next chain →";
+  showOverlay(`
+    <div class="o-kicker">Chain ${state.roundIdx + 1} of ${state.rounds}</div>
+    <h2 class="o-title display">Chain complete!</h2>
+    <div class="o-chain">${words().map(esc).join(" → ")}</div>
+    ${standingsHtml()}`, [[next, "primary", nextRound]]);
+}
+
+function nextRound() {
+  hideOverlay();
+  if (state.roundIdx + 1 >= state.rounds) { state.bonusOn ? startSpeed() : showEnd(); return; }
+  state.roundIdx++;
+  newRound();
+  save();
+  renderAll();
+}
+
+/* ---------- Speed Chain ---------- */
+function startSpeed() {
+  const top = Math.max(...state.players.map(p => p.score));
+  const who = state.players.findIndex(p => p.score === top);
+  const w = SPEED_CHAINS[state.speedIdx], last = w.length - 1;
+  state.turn = who;
+  state.speed = {
+    player: who,
+    shown: w.map((x, i) => (i === 0 || i === last) ? x.length : i === 1 ? 1 : 0),
+    status: w.map((_, i) => (i === 0 || i === last) ? "given" : "open"),
+    top: 0, bottom: last, target: 1, phase: "ready", msg: "", timeLeft: speedSeconds(), solved: 0,
+  };
+  setMsg(`${dot(who)}<b>${esc(player().name)}</b> plays the Speed Chain!`);
+  save();
+  renderAll();
+  showOverlay(`
+    <div class="o-kicker">Final round</div>
+    <h2 class="o-title display">Speed Chain!</h2>
+    <p class="o-text">${dot(who)}<b>${esc(player().name)}</b> has the most points and plays for the bonus.<br>
+    Work down from the top: you get the first letter of each word, and you can ask for more letters any time. <b>${speedSeconds()} seconds</b> to finish the chain — each word is worth <b>+${SPEED_POINTS}</b>!</p>`,
+    [["Ready!", "primary", () => { hideOverlay(); renderAll(); }]]);
+}
+
+function startSpeedClock() {
+  const s = state.speed;
+  if (s.phase !== "ready") return;
+  s.phase = "guess";
+  setMsg(`Go go go! What's the word?`);
+  renderAll();
+  clearInterval(speedTimer);
+  speedTimer = setInterval(() => {
+    s.timeLeft--;
+    const t = $("#timer");
+    if (t) { t.textContent = Math.max(0, s.timeLeft); t.classList.toggle("out", s.timeLeft <= 10); }
+    if (s.timeLeft <= 0) finishSpeed(false);
+  }, 1000);
+}
+
+function speedLetter() {
+  const s = state.speed;
+  if (s.phase !== "guess") return;
+  if (s.shown[s.target] >= words()[s.target].length - 1) return; // don't give the whole word away
+  revealLetter(s.target);
+  save();
+  renderAll();
+}
+
+function speedGuess() {
+  const s = state.speed, input = $("#guessInput");
+  const guess = clean(input?.value || "");
+  if (!guess || s.phase !== "guess") { input?.focus(); return; }
+  input.value = "";
+  if (guess !== words()[s.target]) {
+    setMsg(`<span class="bad">“${esc(guess)}” — nope!</span> Try again or ask for a letter.`);
+    renderAll();
+    return;
+  }
+  s.status[s.target] = "solved";
+  s.shown[s.target] = words()[s.target].length;
+  s.solved++;
+  lastFlip = { word: s.target, solved: true };
+  s.top = s.target;
+  if (s.target + 1 >= s.bottom) { finishSpeed(true); return; }
+  s.target++;
+  s.shown[s.target] = Math.max(1, s.shown[s.target]);
+  setMsg(`<span class="good">${esc(words()[s.top])}!</span> Next word!`);
+  save();
+  renderAll();
+}
+
+function finishSpeed(all) {
+  clearInterval(speedTimer);
+  const s = state.speed;
+  if (s.phase === "over") return;
+  s.phase = "over";
+  s.all = all;
+  state.players[s.player].score += s.solved * SPEED_POINTS;
+  words().forEach((w, i) => { if (s.status[i] === "open") { s.status[i] = "missed"; s.shown[i] = w.length; } });
+  setMsg(all ? `<span class="good">Chain complete!</span>` : `<span class="bad">Time's up!</span>`);
+  save();
+  renderAll();
+  setTimeout(() => { showSpeedResult(); if (all) confetti(100); }, 900);
+}
+
+function showSpeedResult() {
+  const s = state.speed, p = state.players[s.player];
+  showOverlay(`
+    <div class="o-kicker">Speed Chain</div>
+    <h2 class="o-title display">${s.all ? `${esc(p.name)} did it!` : "Time's up!"}</h2>
+    <div class="o-chain">${words().map(esc).join(" → ")}</div>
+    <p class="o-text">${esc(p.name)} solved <b>${s.solved} of ${words().length - 2}</b> words for <b class="cyan">+${s.solved * SPEED_POINTS}</b> bonus points.</p>`,
+    [["See final results 🏆", "primary", showEnd]]);
+}
+
+/* ---------- Rendering ---------- */
+// The guess clock restarts for every new letter and every new player in the main chains.
+let guessClock = null, clockKey = "";
+function syncClock() {
+  const r = state.speed ? null : state.round;
+  const key = r && r.phase === "guess" ? `${state.roundIdx}:${r.target}:${r.shown[r.target]}:${state.turn}` : "";
+  if (key === clockKey) return;
+  clockKey = key;
+  guessClock?.stop();
+  guessClock = null;
+  $("#guessClock").innerHTML = "";
+  if (!key || !state.timer) return;
+  guessClock = GameNight.countdown($("#guessClock"), state.timer, {
+    onEnd: () => {
+      if (state.speed || state.round.phase !== "guess") return;
+      setMsg(`<span class="bad">⏰ Time's up, ${esc(player().name)}!</span> Click “Wrong / pass” to give the next player a letter.`);
+      $("#message").innerHTML = R().msg;
+    },
+  });
+}
+
+function renderAll() {
+  const r = R();
+  syncClock();
+  $("#roundLabel").innerHTML = state.speed
+    ? `Speed Chain · <b>+${SPEED_POINTS} per word</b>`
+    : `Chain ${state.roundIdx + 1} of ${state.rounds}${state.roundIdx > 0 ? ` · <b>×${state.roundIdx + 1} points</b>` : ""}`;
+  renderChain();
+  const w = $("#worth");
+  w.textContent = !state.speed && r.phase === "guess" ? `This word is worth ${worth(r.target)} points right now` : "";
+  $("#message").innerHTML = r.msg || "";
+  renderControls();
+  renderScores();
+  lastFlip = null;
+}
+
+function renderChain() {
+  const r = R(), w = words(), wrap = $("#chain");
+  wrap.innerHTML = "";
+  const picks = !state.speed && r.phase === "pick" ? candidates() : [];
+  w.forEach((word, i) => {
+    if (i > 0) { const l = document.createElement("div"); l.className = "link"; wrap.appendChild(l); }
+    const row = document.createElement("div");
+    row.className = "crow";
+    const box = document.createElement("div");
+    const st = r.status[i];
+    const isNew = lastFlip?.word === i && lastFlip.solved;
+    box.className = "word" + (st !== "open" ? " " + st : "") + (isNew ? " new" : "") + (r.target === i && st === "open" ? " target" : "") + (picks.includes(i) ? " pickable" : "");
+    box.setAttribute("aria-label", st === "open" ? `Word ${i + 1}: ${word.length} letters, ${r.shown[i]} showing` : `Word ${i + 1}: ${word}`);
+    [...word].forEach((ch, k) => {
+      const t = document.createElement("span");
+      const visible = st !== "open" || k < r.shown[i];
+      t.className = "tile " + (visible ? "hint" : "hid") + (lastFlip?.word === i && lastFlip.letter === k ? " new" : "");
+      t.textContent = visible ? ch : "";
+      box.appendChild(t);
+    });
+    if (picks.includes(i)) box.addEventListener("click", () => pickWord(i));
+    row.appendChild(box);
+    if (picks.includes(i)) {
+      const isTop = i === r.top + 1, isBottom = i === r.bottom - 1;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "side-btn " + (isTop && !isBottom ? "left" : "right");
+      b.textContent = isTop && isBottom ? "◆ Last word" : isTop ? "▼ Top word" : "▲ Bottom word";
+      b.addEventListener("click", () => pickWord(i));
+      if (isTop && !isBottom) row.insertBefore(b, box); else row.appendChild(b);
+    }
+    wrap.appendChild(row);
+  });
+}
+
+function button(label, cls, fn, disabled) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn " + cls;
+  b.innerHTML = label;
+  b.disabled = !!disabled;
+  b.addEventListener("click", fn);
+  return b;
+}
+
+function guessBox(onEnter) {
+  const input = document.createElement("input");
+  input.className = "guess";
+  input.id = "guessInput";
+  input.placeholder = "Type the guess…";
+  input.autocomplete = "off";
+  input.setAttribute("aria-label", "Type the player's guess");
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); onEnter(); } });
+  return input;
+}
+
+function renderControls() {
+  const r = R(), wrap = $("#controls");
+  wrap.innerHTML = "";
+  if (state.speed) {
+    const t = document.createElement("span");
+    t.className = "timer" + (r.timeLeft <= 10 ? " out" : "");
+    t.id = "timer";
+    t.textContent = Math.max(0, r.timeLeft);
+    wrap.appendChild(t);
+    if (r.phase === "ready") wrap.append(button("Start the clock ⏱", "primary", startSpeedClock));
+    else if (r.phase === "guess") {
+      const maxed = r.shown[r.target] >= words()[r.target].length - 1;
+      wrap.append(guessBox(speedGuess), button("Check", "primary", speedGuess), button("Letter please!", "cyan-btn", speedLetter, maxed), button("Stop", "ghost", () => finishSpeed(false)));
+      $("#guessInput").focus();
+    }
+    return;
+  }
+  if (r.phase === "pick") {
+    const c = candidates();
+    const top = c.find(i => i === r.top + 1), bottom = c.find(i => i === r.bottom - 1 && i !== r.top + 1);
+    if (top !== undefined) wrap.append(button(c.length === 1 ? "◆ Last word" : "▼ Top word", "cyan-btn", () => pickWord(top)));
+    if (bottom !== undefined) wrap.append(button("▲ Bottom word", "cyan-btn", () => pickWord(bottom)));
+  } else if (r.phase === "guess") {
+    wrap.append(guessBox(checkGuess), button("Check", "primary", checkGuess), button("✗ Wrong / pass", "no", () => wrong("")));
+    $("#guessInput").focus();
+  }
+}
+
+function renderScores() {
+  const wrap = $("#scores");
+  wrap.innerHTML = "";
+  const canChange = !state.speed && ["pick", "guess"].includes(state.round?.phase);
+  state.players.forEach((p, i) => {
+    const card = document.createElement("div");
+    const active = i === state.turn && !state.finished;
+    card.className = "pcard" + (active ? " active" : "");
+    card.style.setProperty("--c", color(i));
+    const changed = shownScores[i] !== undefined && shownScores[i] !== p.score;
+    card.innerHTML = `
+      ${active ? `<span class="turn-tag">${state.speed ? "Speed Chain" : "Their turn"}</span>` : ""}
+      <button class="pname" type="button" ${canChange ? "" : "disabled"} title="Make it ${esc(p.name)}'s turn">${esc(p.name)}</button>
+      <div class="pscore${changed ? " bump" : ""}">${p.score}</div>`;
+    card.querySelector(".pname").addEventListener("click", () => {
+      if (!canChange) return;
+      state.turn = i;
+      setMsg(R().phase === "pick" ? pickPrompt() : `${dot(i)}<b>${esc(p.name)}</b>, your guess?`);
+      save();
+      renderAll();
+    });
+    wrap.appendChild(card);
+  });
+  shownScores = state.players.map(p => p.score);
+  $("#addBtn").hidden = state.players.length >= MAX_PLAYERS;
+}
+
+/* ---------- End ---------- */
+function standingsHtml() {
+  const ranked = state.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.score - a.score);
+  const top = ranked[0].score;
+  return `<ol class="standings">${ranked.map(p => {
+    const rank = ranked.findIndex(x => x.score === p.score) + 1;
+    return `<li style="--c:${color(p.i)}" class="${p.score === top && top > 0 ? "win" : ""}"><span class="rank">#${rank}</span><span class="nm">${esc(p.name)}</span><span class="sc">${p.score}</span></li>`;
+  }).join("")}</ol>`;
+}
+
+function showEnd() {
+  clearInterval(speedTimer);
+  state.finished = true;
+  save();
+  renderScores();
+  const ranked = state.players.slice().sort((a, b) => b.score - a.score);
+  const winners = ranked.filter(p => p.score === ranked[0].score);
+  const title = winners.length === 1 ? `${winners[0].name} wins!` : `It's a tie: ${winners.slice(0, -1).map(w => w.name).join(", ")} & ${winners.at(-1).name}!`;
+  showOverlay(`
+    <div class="o-kicker">Final results</div>
+    <h2 class="o-title display">${esc(title)}</h2>
+    <div class="prize"><div class="icon">🏆</div><div><div class="prize-label">PRIZE</div><div class="prize-name">${esc(state.prize || DEFAULT_PRIZE)}</div></div></div>
+    ${standingsHtml()}`, [["New game", "primary", showSetup]]);
+  confetti(120);
+}
+
+/* ---------- Host answer sheet ---------- */
+function openCheatSheet() {
+  const list = state.order.slice(0, state.rounds).map((ci, r) => `<h2>Chain ${r + 1}</h2><p>${CHAINS[ci].join(" → ")}</p>`).join("")
+    + (state.bonusOn ? `<h2>Speed Chain</h2><p>${SPEED_CHAINS[state.speedIdx].join(" → ")}</p>` : "");
+  const w = window.open("", "chainHostSheet", "width=420,height=560");
+  if (!w) { alert("Your browser blocked the pop-up. Allow pop-ups for this page to see the host answers."); return; }
+  w.document.open();
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Host answers — keep this private!</title>
+    <style>body{font-family:system-ui,sans-serif;background:#081830;color:#fff;margin:0;padding:16px}h1{font-size:18px;color:#22d3ee;margin:0 0 4px}
+    .warn{color:#fca5a5;font-weight:700;font-size:13px}h2{font-size:14px;color:#fcd34d;margin:16px 0 4px;text-transform:uppercase;letter-spacing:1px}p{margin:0;font-weight:700;line-height:1.5}</style>
+    <h1>Host answers</h1><p class="warn">Don't share this window!</p>${list}`);
+  w.document.close();
+}
+
+/* ---------- Overlay & confetti ---------- */
+function showOverlay(html, buttons) {
+  const card = $("#ocard");
+  card.innerHTML = html + `<div class="row"></div>`;
+  const row = card.querySelector(".row");
+  buttons.forEach(([label, cls, fn]) => row.appendChild(button(label, cls, fn)));
+  $("#overlay").hidden = false;
+  row.querySelector(".primary")?.focus();
+}
+function hideOverlay() { $("#overlay").hidden = true; }
+
+function confetti(count) {
+  const colors = ["#22d3ee", "#fcd34d", "#f472b6", "#3ee07a", "#ffffff", "#4f9dff"];
+  for (let n = 0; n < count; n++) {
+    const d = document.createElement("div");
+    d.className = "confetti";
+    d.style.left = Math.random() * 100 + "vw";
+    d.style.background = colors[n % colors.length];
+    d.style.animationDuration = 2.5 + Math.random() * 2.5 + "s";
+    d.style.animationDelay = Math.random() * 1.2 + "s";
+    d.style.borderRadius = Math.random() < .4 ? "50%" : "2px";
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 6500);
+  }
+}
+
+/* ---------- Setup ---------- */
+function readNames() { return [...document.querySelectorAll("#names input")].map(i => i.value); }
+
+function renderNames(names, focusIdx) {
+  const wrap = $("#names");
+  wrap.innerHTML = "";
+  names.forEach((name, i) => {
+    const row = document.createElement("div");
+    row.className = "name-field";
+    row.style.setProperty("--c", color(i));
+    row.innerHTML = `<span class="num">${i + 1}</span><input maxlength="16" placeholder="Player ${i + 1}" aria-label="Player ${i + 1} name"><button type="button" class="remove" aria-label="Remove player ${i + 1}">×</button>`;
+    row.querySelector("input").value = name;
+    const rm = row.querySelector(".remove");
+    rm.hidden = names.length <= MIN_PLAYERS;
+    rm.addEventListener("click", () => { const list = readNames(); list.splice(i, 1); renderNames(list); });
+    wrap.appendChild(row);
+  });
+  $("#addPlayer").hidden = names.length >= MAX_PLAYERS;
+  $("#playerCount").textContent = `${names.length} of ${MAX_PLAYERS} max`;
+  if (focusIdx != null) wrap.querySelectorAll("input")[focusIdx]?.focus();
+}
+
+$("#addPlayer").addEventListener("click", () => {
+  const list = readNames();
+  if (list.length >= MAX_PLAYERS) return;
+  list.push("");
+  renderNames(list, list.length - 1);
+});
+
+function showSetup() {
+  clearInterval(speedTimer);
+  guessClock?.stop();
+  clockKey = "";
+  hideOverlay();
+  const saved = load();
+  renderNames(saved ? saved.players.map(p => p.name) : ["", "", "", ""]);
+  $("#prize").value = saved?.prize && saved.prize !== DEFAULT_PRIZE ? saved.prize : "";
+  $("#rounds").value = String(saved?.rounds || 3);
+  $("#bonusOn").checked = saved ? !!saved.bonusOn : true;
+  const resume = $("#resumeBtn");
+  resume.hidden = !saved || saved.finished;
+  if (saved) resume.textContent = `Continue saved game — ${saved.label || "Party Mix"} (${saved.players.map(p => p.name).join(", ")})`;
+  $("#game").hidden = true;
+  $("#setup").hidden = false;
+  if (!picker) picker = GameNight.mountPicker($("#picker"), { game: GAME });
+  else { picker.refresh(); GameNight.applyLook(GameNight.lookFor(GAME, picker.selection)); }
+  window.scrollTo(0, 0);
+}
+
+let picker = null;
+
+$("#setupForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const startBtn = $('#setupForm button[type="submit"]');
+  startBtn.disabled = true;
+  let res;
+  try { res = await GameNight.resolve(GAME, picker.selection); }
+  catch (err) { GameNight.toast(esc(err.message), "bad"); startBtn.disabled = false; return; }
+  startBtn.disabled = false;
+  // Theme chains first, then Party Mix. Only proper 7-word chains of single words are used.
+  const tidy = list => (list || []).map(c => (c || []).map(w => clean(String(w)))).filter(c => c.length === 7 && c.every(Boolean));
+  // Unseen chains first; the ones this game plays are marked seen.
+  const key = c => c.join(" "), rounds = Number($("#rounds").value) || 3;
+  const content = {
+    chains: GameNight.choose(tidy(res.content.chains), tidy(res.fallback.chains), { game: GAME, section: "chains", key }),
+    speed: GameNight.choose(tidy(res.content.speed), tidy(res.fallback.speed), { game: GAME, section: "speed", key }),
+  };
+  GameNight.markSeen(GAME, "chains", content.chains.slice(0, rounds), key);
+  if ($("#bonusOn").checked) GameNight.markSeen(GAME, "speed", content.speed.slice(0, 1), key);
+  state = {
+    level: picker.level,
+    timer: picker.timer,
+    players: readNames().map((n, i) => ({ name: n.trim() || `Player ${i + 1}`, score: 0 })),
+    turn: 0,
+    rounds: Number($("#rounds").value) || 3,
+    roundIdx: 0,
+    content,
+    look: res.look,
+    label: res.label,
+    order: content.chains.map((_, i) => i),
+    round: null,
+    bonusOn: $("#bonusOn").checked,
+    speedIdx: 0,
+    speed: null,
+    prize: $("#prize").value.trim() || DEFAULT_PRIZE,
+    finished: false,
+  };
+  CHAINS = content.chains;
+  SPEED_CHAINS = content.speed;
+  newRound();
+  save();
+  showGame();
+});
+
+$("#resumeBtn").addEventListener("click", () => { state = load(); if (state) showGame(); });
+
+function showGame() {
+  CHAINS = state.content.chains;
+  SPEED_CHAINS = state.content.speed;
+  GameNight.applyLook(state.look);
+  $("#setup").hidden = true;
+  $("#game").hidden = false;
+  window.scrollTo(0, 0);
+  shownScores = [];
+  if (state.speed && state.speed.phase === "guess") state.speed.phase = "ready"; // the clock restarts after a reload
+  renderAll();
+  if (state.finished) showEnd();
+  else if (!state.speed && state.round.phase === "done") showRoundOver();
+  else if (state.speed?.phase === "over") showSpeedResult();
+}
+
+/* ---------- Wiring ---------- */
+$("#cheatBtn").addEventListener("click", openCheatSheet);
+$("#setupBtn").addEventListener("click", showSetup);
+$("#addBtn").addEventListener("click", () => {
+  if (state.players.length >= MAX_PLAYERS) return;
+  const name = prompt("New player's name:");
+  if (name == null) return;
+  state.players.push({ name: name.trim().slice(0, 16) || `Player ${state.players.length + 1}`, score: 0 });
+  save();
+  renderScores();
+});
+$("#endBtn").addEventListener("click", () => {
+  const toSpeed = state.bonusOn && !state.speed;
+  if (!confirm(toSpeed ? "Skip the rest of the chains and go to the Speed Chain?" : "End the game now and see the final results?")) return;
+  hideOverlay();
+  if (toSpeed) startSpeed(); else showEnd();
+});
+
+showSetup();
+</script>
+</body>
+</html>

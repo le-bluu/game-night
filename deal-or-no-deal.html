@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deal or No Deal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/gamekit.css">
+<style>
+  :root {
+    --panel: #0f2a5e;
+    --panel-2: #081a40;
+    --gold: var(--accent, #ffc845);
+    --gold-deep: var(--accent-deep, #c49000);
+    --ink: #071028;
+    --soft: #cfdcff;
+    --muted: #8ea3d6;
+    --line: #2a4a8f;
+    --low: var(--tile-1, #3b8cff);
+    --deal: #16a34a;
+    --nodeal: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% -10%, var(--bg-1, #1d4fa8) 0%, var(--bg-2, #0a2252) 45%, var(--bg-3, #020818) 100%) fixed;
+    color: #fff;
+    font-family: Nunito, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  [hidden] { display: none !important; }
+  .display { font-family: var(--font-display, Oswald), Impact, sans-serif; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+  .gold { color: var(--gold); }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .dot { display: inline-block; width: 13px; height: 13px; border-radius: 50%; vertical-align: -1px; margin-right: 6px; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+  .muted { color: var(--muted); font-weight: 700; }
+
+  /* Buttons */
+  .btn { border: 0; border-radius: 14px; padding: 12px 20px; font-weight: 900; transition: transform .1s, box-shadow .1s, filter .15s, opacity .15s; }
+  .btn.primary { background: var(--gold); color: var(--ink); box-shadow: 0 5px 0 var(--gold-deep); }
+  .btn.primary:not(:disabled):hover { filter: brightness(1.06); }
+  .btn.primary:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px 0 var(--gold-deep); }
+  .btn.ghost { background: rgba(255,255,255,.04); color: var(--soft); border: 2px solid #34569e; }
+  .btn.ghost:not(:disabled):hover { border-color: var(--gold); color: #fff; }
+  .btn:disabled { opacity: .4; }
+  .btn.big { width: 100%; font-family: var(--font-display, Oswald), sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 1.5px; text-transform: uppercase; padding: 12px; }
+  .btn.sm { padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+
+  /* Setup */
+  #setup { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  .setup-card {
+    width: 100%; max-width: 660px; text-align: center;
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border: 3px solid var(--gold); border-radius: 24px; padding: 26px clamp(18px, 5vw, 36px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 60px rgba(255,200,69,.12), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .logo-case { width: 96px; margin: 6px auto 0; font-size: 22px; }
+  .title { margin: 10px 0 0; line-height: 1; font-size: clamp(40px, 10vw, 68px); color: var(--gold); text-shadow: 0 4px 0 #7a5600, 0 0 30px rgba(255,200,69,.35); }
+  .title small { font-size: .45em; color: #fff; text-shadow: none; vertical-align: middle; margin: 0 .2em; }
+  .sub { color: var(--soft); font-weight: 700; margin: 14px 0 6px; font-size: 17px; }
+  .howto { list-style: none; padding: 0; margin: 0 auto; max-width: 490px; text-align: left; color: #b4c4ee; font-size: 15px; font-weight: 600; display: grid; gap: 3px; }
+  .howto li::before { content: "● "; color: var(--gold); }
+  .section-label { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 2px 8px; font-weight: 900; color: var(--soft); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+  .section-label .count { color: var(--muted); font-weight: 700; text-transform: none; letter-spacing: 0; }
+  .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+  .name-field { display: flex; align-items: center; gap: 8px; background: #061433; border: 2px solid var(--line); border-radius: 14px; padding: 5px 6px 5px 8px; transition: border-color .15s; }
+  .name-field:focus-within { border-color: var(--c); }
+  .num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--c); color: var(--ink); display: grid; place-items: center; font-family: var(--font-display, Oswald), sans-serif; font-weight: 700; font-size: 17px; }
+  .name-field input { flex: 1; min-width: 0; background: transparent; border: 0; color: #fff; font-size: 19px; font-weight: 800; padding: 8px 2px; outline: none; }
+  .name-field input::placeholder, .text-field input::placeholder { color: #5873ad; }
+  .remove { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; }
+  .remove:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .add-player { margin-top: 10px; width: 100%; border: 2px dashed #34569e; background: transparent; color: var(--soft); border-radius: 14px; padding: 10px; font-weight: 900; font-size: 16px; }
+  .add-player:hover { border-color: var(--gold); color: #fff; }
+  .text-field { display: block; background: #061433; border: 2px solid var(--line); border-radius: 14px; padding: 4px 14px; }
+  .text-field:focus-within { border-color: var(--gold); }
+  .text-field input { width: 100%; background: transparent; border: 0; color: #fff; font-size: 18px; font-weight: 800; padding: 9px 0; outline: none; }
+  .size-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0; }
+  .size-pick label { display: block; cursor: pointer; }
+  .size-pick input { position: absolute; opacity: 0; pointer-events: none; }
+  .size-pick span { display: block; padding: 10px; border-radius: 14px; border: 2px solid var(--line); background: #061433; color: var(--soft); font-weight: 800; }
+  .size-pick b { display: block; color: #fff; font-size: 18px; }
+  .size-pick input:checked + span { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,200,69,.25); }
+  .size-pick input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
+  #resumeBtn { width: 100%; margin-top: 12px; }
+
+  /* Game layout */
+  #game { min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: 16px; padding: 10px 16px; max-width: 1440px; width: 100%; margin: 0 auto; }
+  .brand { font-size: 24px; white-space: nowrap; }
+  .brand small { font-size: .55em; color: #fff; margin: 0 .2em; }
+  .now-playing { flex: 1; text-align: center; font-weight: 900; font-size: clamp(16px, 2vw, 22px); color: var(--soft); }
+  .now-playing b { color: #fff; }
+  .actions { display: flex; gap: 8px; }
+  .stage { flex: 1; display: grid; grid-template-columns: minmax(130px, 210px) minmax(0, 1fr) minmax(130px, 210px); gap: clamp(10px, 1.6vw, 22px); align-items: center; padding: 0 16px; max-width: 1440px; width: 100%; margin: 0 auto; }
+
+  /* Money board */
+  .money { display: grid; gap: clamp(4px, .7vh, 7px); }
+  .mrow { height: clamp(22px, 3.7vh, 36px); display: flex; align-items: center; justify-content: flex-end; padding: 0 14px; border-radius: 999px; font-family: var(--font-display, Oswald), sans-serif; font-weight: 700; font-size: clamp(14px, 1.5vw, 20px); letter-spacing: .5px; transition: opacity .4s, background .4s, color .4s; }
+  .money.low .mrow { background: linear-gradient(90deg, #12357a, var(--low)); color: #fff; }
+  .money.high .mrow { background: linear-gradient(90deg, #a56f00, var(--gold)); color: var(--ink); }
+  .mrow.gone { background: #0b1736 !important; color: #31477a !important; text-decoration: line-through; }
+  .mrow.flash { animation: flash .9s ease; }
+  @keyframes flash { 30% { transform: scale(1.08); box-shadow: 0 0 22px #fff; } }
+
+  /* Center */
+  .center { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+  .status { min-height: 32px; text-align: center; font-weight: 800; font-size: clamp(16px, 2vw, 23px); color: var(--soft); }
+  .status b { color: #fff; }
+  .status .big { font-family: var(--font-display, Oswald), sans-serif; font-weight: 700; font-size: 1.25em; }
+  .status .good { color: #86efac; }
+  .status .bad { color: #fca5a5; }
+  .cases { --per-row: 7; display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(14px, 2vh, 20px) clamp(6px, .9vw, 12px); width: 100%; max-width: 860px; padding-top: 10px; }
+  .case, .case-slot {
+    position: relative; width: calc((100% - (var(--per-row) - 1) * clamp(6px, .9vw, 12px)) / var(--per-row));
+    max-width: 112px; height: clamp(44px, 8.4vh, 74px); border-radius: 9px;
+  }
+  .case { border: 2px solid #6b7480; background: linear-gradient(160deg, #f6f8fa, #c3c9d1 50%, #8c949e); box-shadow: inset 0 2px 0 #fff, 0 4px 0 #3e444c, 0 8px 16px rgba(0,0,0,.35); padding: 0; transition: transform .12s, filter .12s; }
+  .case::before { content: ""; position: absolute; top: -10px; left: 34%; width: 32%; height: 12px; border: 3px solid #6b7480; border-bottom: 0; border-radius: 8px 8px 0 0; }
+  .case .cnum { position: absolute; inset: 0; margin: auto; width: 62%; height: 62%; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1b8, var(--gold) 55%, #b37f00); color: var(--ink); font-family: var(--font-display, Oswald), sans-serif; font-weight: 700; font-size: clamp(16px, 2.6vh, 26px); box-shadow: 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 0 rgba(0,0,0,.2); }
+  .case:not(:disabled):hover { transform: translateY(-3px); filter: brightness(1.08); }
+  .case:disabled { opacity: 1; }
+  .case.opened { background: #0b1736; border-color: #1f3264; box-shadow: none; animation: flipOpen .5s ease; }
+  .case.opened::before { border-color: #1f3264; }
+  .case.opened .cnum { background: none; box-shadow: none; color: #4a62a0; width: auto; height: auto; inset: 3px auto auto 7px; font-size: 13px; }
+  .case .camt { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display, Oswald), sans-serif; font-weight: 700; font-size: clamp(13px, 1.4vw, 19px); }
+  .case.opened.low .camt { color: #7fb4ff; }
+  .case.opened.high .camt { color: var(--gold); }
+  @keyframes flipOpen { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+  .case-slot { border: 2px dashed #34569e; border-radius: 9px; display: grid; place-items: center; color: var(--muted); font-weight: 900; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .cases.picking .case { animation: wiggle 2.4s ease-in-out infinite; }
+  .cases.picking .case:nth-child(3n) { animation-delay: .4s; }
+  .cases.picking .case:nth-child(3n+1) { animation-delay: .8s; }
+  @keyframes wiggle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-3deg); } 90% { transform: rotate(3deg); } }
+
+  .bottom-row { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
+  .own-label { font-weight: 900; color: var(--soft); text-transform: uppercase; letter-spacing: 1px; font-size: 13px; }
+  .own .case { width: 104px; max-width: none; height: clamp(50px, 9vh, 76px); }
+  .offers-strip { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; color: var(--muted); font-weight: 800; font-size: 14px; }
+  .offer-chip { background: #061433; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: #fff; font-family: var(--font-display, Oswald), sans-serif; font-weight: 500; }
+
+  /* Banker offer + final decision */
+  .panel { width: 100%; max-width: 700px; text-align: center; background: linear-gradient(180deg, #0f2f6e, #071a44); border: 3px solid var(--gold); border-radius: 22px; padding: 22px clamp(16px, 4vw, 34px); box-shadow: 0 20px 50px rgba(0,0,0,.5); animation: pop .3s cubic-bezier(.2,1.4,.4,1); }
+  .phone { font-size: 54px; line-height: 1; display: inline-block; }
+  .phone.ringing { animation: ring .5s ease-in-out infinite; }
+  @keyframes ring { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-18deg); } 75% { transform: rotate(18deg); } }
+  .offer-kicker { font-weight: 900; color: var(--soft); font-size: clamp(17px, 2vw, 22px); margin-top: 6px; text-transform: uppercase; letter-spacing: 2px; }
+  .offer-amt { font-family: var(--font-display, Oswald), sans-serif; font-weight: 700; font-size: clamp(48px, 8vw, 92px); color: var(--gold); line-height: 1.1; text-shadow: 0 4px 0 #6b4a00, 0 0 30px rgba(255,200,69,.4); min-height: 1.1em; }
+  .offer-line { color: var(--soft); font-weight: 700; font-style: italic; min-height: 1.4em; margin-bottom: 14px; }
+  .offer-clock { display: flex; justify-content: center; margin: -4px 0 12px; }
+  .offer-clock:empty { display: none; }
+  .offer-clock .gk-clock { --clock: 56px; }
+  .deal-row { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .deal, .nodeal { min-width: 190px; border: 0; border-radius: 16px; padding: 16px 26px; font-family: var(--font-display, Oswald), sans-serif; font-weight: 700; font-size: clamp(26px, 3vw, 36px); letter-spacing: 2px; color: #fff; transition: transform .1s, box-shadow .1s, filter .15s, opacity .2s; }
+  .deal { background: linear-gradient(180deg, #22c55e, var(--deal)); box-shadow: 0 6px 0 #0f6b30, 0 0 24px rgba(34,197,94,.35); }
+  .nodeal { background: linear-gradient(180deg, #ef4444, var(--nodeal)); box-shadow: 0 6px 0 #8a1414, 0 0 24px rgba(239,68,68,.35); }
+  .deal:not(:disabled):hover, .nodeal:not(:disabled):hover { filter: brightness(1.1); }
+  .deal:not(:disabled):active, .nodeal:not(:disabled):active { transform: translateY(4px); box-shadow: none; }
+  .deal:disabled, .nodeal:disabled { opacity: .35; }
+  .offer-history { margin-top: 14px; color: var(--muted); font-weight: 800; font-size: 14px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; align-items: center; }
+  .final-cases { display: flex; justify-content: center; gap: 30px; margin: 16px 0 20px; }
+  .final-cases .case { width: 120px; max-width: none; height: 82px; }
+  .final-cases figcaption { margin-top: 8px; font-weight: 800; color: var(--soft); }
+  .final-title { margin: 0; font-size: clamp(30px, 4vw, 44px); color: var(--gold); }
+  .final-text { color: var(--soft); font-weight: 700; font-size: 18px; margin: 6px 0 0; }
+
+  /* Players bar */
+  .players { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 12px 16px 14px; max-width: 1440px; width: 100%; margin: 0 auto; }
+  .pchip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: #061433; border: 2px solid #1f3a78; font-weight: 800; }
+  .pchip.now { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,200,69,.25); }
+  .pchip .res { font-family: var(--font-display, Oswald), sans-serif; font-weight: 700; color: var(--gold); }
+  .pchip .wait { color: var(--muted); font-weight: 700; font-size: 14px; }
+
+  /* Overlay */
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(1,6,20,.84); backdrop-filter: blur(4px); animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { transform: scale(.92); opacity: 0; } }
+  .ocard { width: 100%; max-width: 620px; max-height: calc(100vh - 32px); overflow: auto; text-align: center; padding: 26px clamp(18px, 5vw, 36px); background: linear-gradient(180deg, #123a86, #071a44); border: 3px solid var(--gold); border-radius: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: pop .3s cubic-bezier(.2,1.4,.4,1); }
+  .o-kicker { text-transform: uppercase; letter-spacing: 3px; font-weight: 900; color: var(--soft); font-size: 14px; }
+  .o-title { margin: 6px 0 10px; font-size: clamp(30px, 6vw, 50px); line-height: 1.05; color: var(--gold); }
+  .o-text { font-size: 18px; font-weight: 700; color: var(--soft); margin: 8px 0 14px; }
+  .o-text b { color: #fff; }
+  .reveal { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 8px 0; }
+  .reveal .case { width: 130px; max-width: none; height: 88px; }
+  .reveal-amt { font-family: var(--font-display, Oswald), sans-serif; font-weight: 700; font-size: clamp(40px, 8vw, 70px); color: var(--gold); line-height: 1.1; opacity: 0; animation: popIn .6s cubic-bezier(.2,1.6,.4,1) 1.2s forwards; }
+  .reveal-after { opacity: 0; animation: fadeIn .4s ease 1.9s forwards; }
+  @keyframes popIn { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { to { opacity: 1; } }
+  .prize { display: flex; align-items: center; gap: 16px; margin: 16px 0; padding: 14px 18px; text-align: left; background: #061433; border: 2px dashed var(--gold); border-radius: 16px; }
+  .prize .icon { font-size: 44px; }
+  .prize-label { font-size: 12px; letter-spacing: 2px; color: var(--gold); font-weight: 900; }
+  .prize-name { font-weight: 900; font-size: 19px; overflow-wrap: anywhere; }
+  .standings { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 8px; }
+  .standings li { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 12px; background: #061433; border-left: 6px solid var(--c); font-weight: 800; font-size: 18px; }
+  .standings li.win { background: linear-gradient(90deg, rgba(255,200,69,.3), #061433); }
+  .standings .rank { width: 34px; color: var(--gold); font-family: var(--font-display, Oswald), sans-serif; font-size: 20px; }
+  .standings .nm { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .standings .how { color: var(--muted); font-size: 13px; font-weight: 700; }
+  .standings .sc { font-family: var(--font-display, Oswald), sans-serif; font-size: 22px; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .row .btn { font-size: 18px; padding: 13px 26px; }
+
+  .confetti { position: fixed; top: -20px; z-index: 30; width: 10px; height: 14px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(760deg); } }
+
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: 1fr 1fr; padding-top: 8px; }
+    .center { grid-column: 1 / -1; order: -1; }
+    .topbar { flex-wrap: wrap; }
+    .brand { flex: 1; font-size: 19px; }
+    .now-playing { order: 3; flex-basis: 100%; }
+    .cases { --per-row: 5 !important; }
+    .mrow { font-size: 13px; padding: 0 10px; }
+  }
+  @media (max-width: 600px) {
+    .deal, .nodeal { min-width: 0; flex: 1; font-size: 24px; padding: 14px 10px; }
+    .final-cases .case, .reveal .case { width: 100px; height: 68px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .confetti { display: none; }
+  }
+  /* Link back to the Game Night menu */
+  #setup { position: relative; padding-top: 64px; }
+  .home-link { position: absolute; top: 14px; left: 16px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.25); color: #fff; font-weight: 800; font-size: 14px; text-decoration: none; }
+  .home-link:hover { background: rgba(0,0,0,.55); border-color: rgba(255,255,255,.5); }
+</style>
+</head>
+<body>
+
+<section id="setup">
+  <a class="home-link" href="index.html">← All games</a>
+  <div class="setup-card">
+    <div class="logo-case"><div class="case" style="width:96px;height:66px;display:inline-block;margin-top:10px"><span class="cnum">?</span></div></div>
+    <h1 class="title display">Deal <small>or</small> No Deal</h1>
+    <p class="sub">You're the host! Each player plays their own game.</p>
+    <ul class="howto">
+      <li>Pick a case to keep — nobody knows what's inside.</li>
+      <li>Open the other cases to see which amounts are gone.</li>
+      <li>The Banker calls with offers: <b>Deal</b> or <b>No Deal</b>?</li>
+      <li>Whoever walks away with the most money wins the prize!</li>
+    </ul>
+    <form id="setupForm" autocomplete="off">
+      <div id="picker"></div>
+      <div class="section-label"><span>Players</span><span class="count" id="playerCount"></span></div>
+      <div class="names" id="names"></div>
+      <button class="add-player" id="addPlayer" type="button">+ Add player</button>
+      <div class="section-label"><span>Prize</span></div>
+      <label class="text-field"><input id="prize" maxlength="60" placeholder="Ultimate bragging rights" aria-label="Prize"></label>
+      <div class="size-pick" role="radiogroup" aria-label="Game length">
+        <label><input type="radio" name="size" value="26" checked><span><b>Classic</b>26 cases · 9 offers</span></label>
+        <label><input type="radio" name="size" value="16"><span><b>Quick</b>16 cases · 5 offers</span></label>
+      </div>
+      <button class="btn primary big" type="submit">Start Game</button>
+      <button class="btn ghost" type="button" id="resumeBtn" hidden></button>
+    </form>
+  </div>
+</section>
+
+<section id="game" hidden>
+  <header class="topbar">
+    <div class="brand display gold">Deal <small>or</small> No Deal</div>
+    <div class="now-playing" id="nowPlaying"></div>
+    <div class="actions">
+      <button class="btn ghost sm" id="addBtn" type="button">+ Player</button>
+      <button class="btn ghost sm" id="endBtn" type="button">End game</button>
+      <button class="btn ghost sm" id="setupBtn" type="button">Setup</button>
+    </div>
+  </header>
+  <main class="stage">
+    <div class="money low" id="moneyLow" aria-label="Smaller amounts"></div>
+    <div class="center">
+      <div class="status" id="status" role="status"></div>
+      <div class="cases" id="cases"></div>
+
+      <div class="panel" id="offerPanel" hidden>
+        <div class="phone" id="phone">☎️</div>
+        <div class="offer-kicker" id="offerKicker"></div>
+        <div class="offer-amt" id="offerAmt"></div>
+        <div class="offer-line" id="offerLine"></div>
+        <div class="offer-clock" id="offerClock"></div>
+        <div class="deal-row">
+          <button class="deal" id="dealBtn" type="button">DEAL</button>
+          <button class="nodeal" id="noDealBtn" type="button">NO DEAL</button>
+        </div>
+        <div class="offer-history" id="offerHistory"></div>
+      </div>
+
+      <div class="panel" id="finalPanel" hidden>
+        <h2 class="final-title display">Final decision!</h2>
+        <p class="final-text" id="finalText"></p>
+        <div class="final-cases" id="finalCases"></div>
+        <div class="deal-row">
+          <button class="btn primary" id="keepBtn" type="button" style="font-size:22px;padding:14px 26px">Keep my case</button>
+          <button class="btn ghost" id="swapBtn" type="button" style="font-size:22px;padding:14px 26px">Swap!</button>
+        </div>
+      </div>
+
+      <div class="bottom-row" id="bottomRow">
+        <div class="own" id="ownSlot"></div>
+        <div class="offers-strip" id="offersStrip"></div>
+      </div>
+    </div>
+    <div class="money high" id="moneyHigh" aria-label="Bigger amounts"></div>
+  </main>
+  <footer class="players" id="players"></footer>
+</section>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="ocard" id="ocard" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="shared/gamekit.js"></script>
+<script src="themes/index.js"></script>
+<script>
+// Case values, the Banker's name and the money symbol come from the chosen theme
+// (themes/<id>.js → deal) or a custom game; Party Mix fills in anything missing.
+const GAME = "deal";
+const SIZES = {
+  26: { rounds: [6, 5, 4, 3, 2, 1, 1, 1, 1], perRow: 7 },
+  16: { rounds: [4, 4, 3, 2, 1], perRow: 8 },
+};
+const BANKER_LINES = [
+  "The Banker is feeling generous…",
+  "The Banker thinks you're bluffing.",
+  "The Banker is sweating!",
+  "The Banker says: take the money and run.",
+  "The Banker doesn't like your odds.",
+  "The Banker wants this to be over.",
+  "The Banker is laughing. Is that good?",
+];
+const COLORS = ["#ff5c5c", "#4f9dff", "#ffd23f", "#3ee07a", "#c084fc", "#ff9a3c", "#ff6fb5", "#2dd4bf"];
+const MIN_PLAYERS = 1, MAX_PLAYERS = COLORS.length;
+const DEFAULT_PRIZE = "Ultimate bragging rights";
+const SAVE_KEY = "deal-or-no-deal-save-v1";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pickOne = arr => arr[Math.floor(Math.random() * arr.length)];
+const color = i => COLORS[i % COLORS.length];
+const dot = i => `<span class="dot" style="background:${color(i)}"></span>`;
+const money = n => (state?.currency || "$") + n.toLocaleString("en-US", { minimumFractionDigits: n < 1 ? 2 : 0, maximumFractionDigits: 2 });
+const banker = () => state?.banker || "The Banker";
+const drink = (name, i) => GameNight.event(GAME, name, { player: i == null ? "" : state.players[i]?.name });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// state: { players: [{name, result}], current, size, prize, game, finished }
+// game:  { amounts: [case index -> amount], own, opened: [case index], round, stage, offers, offer, line }
+let state = null;
+let busy = false;
+
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (s && Array.isArray(s.players) && s.players.length && SIZES[s.size] && Array.isArray(s.amounts)) return s;
+  } catch (e) {}
+  return null;
+}
+
+const cfg = () => ({ ...SIZES[state.size], amounts: state.amounts });
+const game = () => state.game;
+const me = () => state.players[state.current];
+const isHigh = amt => cfg().amounts.indexOf(amt) >= cfg().amounts.length / 2;
+const unopened = () => game().amounts.map((_, i) => i).filter(i => !game().opened.includes(i));
+const remainingAmounts = () => unopened().map(i => game().amounts[i]);
+const openedBefore = r => cfg().rounds.slice(0, r).reduce((a, b) => a + b, 0);
+const leftThisRound = () => cfg().rounds[game().round] - (game().opened.length - openedBefore(game().round));
+
+/* ---------- Banker ---------- */
+function niceRound(x) {
+  const step = x < 100 ? 1 : x < 1000 ? 10 : x < 10000 ? 100 : x < 100000 ? 500 : 1000;
+  return Math.max(1, Math.round(x / step) * step);
+}
+
+// Early offers are stingy; they climb toward the average of what's left as the game goes on.
+// Difficulty sets the Banker's mood: [opening share of the average, how much it climbs by the end].
+const BANKER_MOOD = { easy: [0.3, 0.78], medium: [0.18, 0.77], hard: [0.1, 0.66] };
+function bankerOffer() {
+  const left = remainingAmounts();
+  const avg = left.reduce((a, b) => a + b, 0) / left.length;
+  const R = cfg().rounds.length;
+  const t = R > 1 ? game().round / (R - 1) : 1;
+  const [open, climb] = BANKER_MOOD[GameNight.ruleLevel(state.level)];
+  const factor = (open + climb * Math.pow(t, 1.4)) * (0.94 + Math.random() * 0.12);
+  return Math.min(niceRound(avg * factor), Math.max(...left));
+}
+
+/* ---------- Flow ---------- */
+function startPlayer(i) {
+  state.current = i;
+  state.game = { amounts: shuffle(cfg().amounts), own: null, opened: [], round: 0, stage: "pick", offers: [], offer: null, line: "" };
+  save();
+  renderAll();
+  showOverlay(`
+    <div class="o-kicker">Player ${i + 1} of ${state.players.length}</div>
+    <h2 class="o-title display">${dot(i)}${esc(me().name)}, you're up!</h2>
+    <p class="o-text">Pick one case to keep. It could hold <b>${money(cfg().amounts[0])}</b>… or <b>${money(Math.max(...cfg().amounts))}</b>!</p>`,
+    [["Let's play!", "primary", hideOverlay]]);
+}
+
+function clickCase(i) {
+  if (busy) return;
+  const g = game();
+  if (g.stage === "pick") {
+    g.own = i;
+    g.stage = "open";
+    setStatus(`${dot(state.current)}<b>${esc(me().name)}</b> keeps case <b>#${i + 1}</b>. Now open <b>${leftThisRound()}</b> cases!`);
+    save();
+    renderAll();
+  } else if (g.stage === "open" && i !== g.own && !g.opened.includes(i)) {
+    openCase(i);
+  }
+}
+
+async function openCase(i) {
+  const g = game();
+  busy = true;
+  g.opened.push(i);
+  const amt = g.amounts[i];
+  const left = leftThisRound();
+  if (cfg().amounts.indexOf(amt) >= cfg().amounts.length - Math.ceil(cfg().amounts.length / 4)) drink("big", state.current);
+  if (left === 0) {
+    g.stage = "offer";
+    g.offer = bankerOffer();
+    g.offers.push(g.offer);
+    g.line = pickOne(BANKER_LINES).replace("The Banker", banker());
+  }
+  save();
+
+  const el = document.querySelector(`.case[data-i="${i}"]`);
+  if (el) { el.classList.add("opened", isHigh(amt) ? "high" : "low"); el.disabled = true; el.innerHTML = `<span class="cnum">${i + 1}</span><span class="camt">${money(amt)}</span>`; }
+  const row = document.querySelector(`.mrow[data-amt="${amt}"]`);
+  if (row) { row.classList.add("gone", "flash"); }
+  const reaction = isHigh(amt) ? `<span class="bad">Ouch!</span>` : `<span class="good">Nice!</span>`;
+  setStatus(`Case #${i + 1} had <span class="big ${isHigh(amt) ? "bad" : "good"}">${money(amt)}</span> ${reaction}` +
+    (left > 0 ? ` &nbsp;Open <b>${left}</b> more.` : ""));
+  $("#status").innerHTML = state.statusMsg;
+
+  if (left === 0) {
+    await sleep(reduceMotion() ? 100 : 1400);
+    busy = false;
+    renderAll();
+    await bankerCall();
+  } else {
+    busy = false;
+  }
+}
+
+async function bankerCall() {
+  const g = game();
+  const amtEl = $("#offerAmt");
+  $("#phone").classList.add("ringing");
+  $("#offerKicker").textContent = `${banker()} is calling…`;
+  amtEl.textContent = "";
+  $("#offerLine").textContent = "";
+  $("#dealBtn").disabled = $("#noDealBtn").disabled = true;
+  busy = true;
+  if (!reduceMotion()) {
+    await sleep(1600);
+    $("#phone").classList.remove("ringing");
+    $("#offerKicker").textContent = `${banker()} offers…`;
+    const start = performance.now(), dur = 1000;
+    await new Promise(done => {
+      const tick = now => {
+        const p = Math.min(1, (now - start) / dur);
+        amtEl.textContent = money(Math.round(g.offer * (1 - Math.pow(1 - p, 3))));
+        p < 1 ? requestAnimationFrame(tick) : done();
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+  $("#phone").classList.remove("ringing");
+  $("#offerKicker").textContent = `${banker()} offers…`;
+  amtEl.textContent = money(g.offer);
+  $("#offerLine").textContent = g.line;
+  $("#dealBtn").disabled = $("#noDealBtn").disabled = false;
+  busy = false;
+  setStatus(`${dot(state.current)}<b>${esc(me().name)}</b>, Deal or No Deal?`);
+  $("#status").innerHTML = state.statusMsg;
+  offerClock = GameNight.countdown($("#offerClock"), state.timer, {
+    onEnd: () => { if (game()?.stage !== "offer") return; setStatus(`<span class="bad">⏰ Time's up!</span> ${dot(state.current)}<b>${esc(me().name)}</b>, make the call — Deal or No Deal?`); $("#status").innerHTML = state.statusMsg; },
+  });
+}
+
+let offerClock = null;
+function stopOfferClock() { offerClock?.stop(); offerClock = null; $("#offerClock").innerHTML = ""; }
+
+function deal() {
+  const g = game();
+  if (busy || g.stage !== "offer") return;
+  stopOfferClock();
+  me().result = { amount: g.offer, how: "deal", caseValue: g.amounts[g.own], own: g.own };
+  drink("deal", state.current);
+  if (g.offer < g.amounts[g.own]) setTimeout(() => drink("bad", state.current), 2000);
+  g.stage = "done";
+  save();
+  renderAll();
+  showResult();
+}
+
+function noDeal() {
+  const g = game();
+  if (busy || g.stage !== "offer") return;
+  stopOfferClock();
+  drink("nodeal", state.current);
+  g.offer = null;
+  g.round++;
+  if (g.round >= cfg().rounds.length) {
+    g.stage = "final";
+    setStatus(`Only two cases left!`);
+  } else {
+    g.stage = "open";
+    setStatus(`<span class="bad">No Deal!</span> ${dot(state.current)}<b>${esc(me().name)}</b>, open <b>${leftThisRound()}</b> more case${leftThisRound() === 1 ? "" : "s"}.`);
+  }
+  save();
+  renderAll();
+}
+
+function finalChoice(swap) {
+  const g = game();
+  if (busy || g.stage !== "final") return;
+  const other = unopened().find(i => i !== g.own);
+  const pick = swap ? other : g.own;
+  me().result = { amount: g.amounts[pick], how: swap ? "swap" : "keep", caseValue: g.amounts[g.own], own: g.own, other, otherValue: g.amounts[other] };
+  g.stage = "done";
+  save();
+  renderAll();
+  showResult();
+}
+
+function showResult() {
+  const r = me().result, g = game(), name = esc(me().name);
+  const next = state.players.findIndex(p => !p.result);
+  let headline, caseNum, caseAmt, after;
+  if (r.how === "deal") {
+    caseNum = r.own + 1;
+    caseAmt = r.caseValue;
+    headline = `${name} took the deal: ${money(r.amount)}!`;
+    after = r.amount >= r.caseValue
+      ? `<b class="gold">Great deal!</b> Your case only had ${money(r.caseValue)}.`
+      : `<b style="color:#fca5a5">Ouch!</b> Your case had ${money(r.caseValue)}…`;
+  } else {
+    caseNum = (r.how === "swap" ? r.other : r.own) + 1;
+    caseAmt = r.amount;
+    headline = r.how === "swap" ? `${name} swapped cases!` : `${name} kept case #${r.own + 1}!`;
+    after = `${name} wins <b class="gold">${money(r.amount)}</b>. The other case had ${money(r.how === "swap" ? r.caseValue : r.otherValue)}.`;
+  }
+  const btn = next >= 0
+    ? [`Next up: ${state.players[next].name} →`, "primary", () => { hideOverlay(); startPlayer(next); }]
+    : ["See final results 🏆", "primary", showEnd];
+  showOverlay(`
+    <div class="o-kicker">${r.how === "deal" ? "Deal!" : "No Deal — to the very end"}</div>
+    <h2 class="o-title display">${headline}</h2>
+    <div class="reveal">
+      <p class="o-text" style="margin:0">Let's open case #${caseNum}…</p>
+      <div class="case" style="display:inline-block"><span class="cnum">${caseNum}</span></div>
+      <div class="reveal-amt">${money(caseAmt)}</div>
+    </div>
+    <p class="o-text reveal-after">${after}</p>
+    <div class="reveal-after">${standingsHtml()}</div>`, [btn]);
+  if (r.amount >= 100000) setTimeout(() => confetti(80), reduceMotion() ? 0 : 1300);
+}
+
+function showEnd() {
+  state.finished = true;
+  save();
+  const ranked = rankedPlayers();
+  const top = ranked[0]?.result?.amount ?? 0;
+  const winners = ranked.filter(p => (p.result?.amount ?? -1) === top);
+  const title = winners.length === 1 ? `${winners[0].name} wins!` : `It's a tie: ${winners.slice(0, -1).map(w => w.name).join(", ")} & ${winners.at(-1).name}!`;
+  showOverlay(`
+    <div class="o-kicker">Final results</div>
+    <h2 class="o-title display">${esc(title)}</h2>
+    <div class="prize"><div class="icon">🏆</div><div><div class="prize-label">PRIZE</div><div class="prize-name">${esc(state.prize || DEFAULT_PRIZE)}</div></div></div>
+    ${standingsHtml()}`, [["New game", "primary", showSetup]]);
+  confetti(120);
+}
+
+function rankedPlayers() {
+  return state.players.map((p, i) => ({ ...p, i })).filter(p => p.result).sort((a, b) => b.result.amount - a.result.amount);
+}
+
+function standingsHtml() {
+  const ranked = rankedPlayers();
+  if (!ranked.length) return "";
+  const top = ranked[0].result.amount;
+  const how = { deal: "took the deal", keep: "kept their case", swap: "swapped" };
+  return `<ol class="standings">${ranked.map(p => {
+    const rank = ranked.findIndex(x => x.result.amount === p.result.amount) + 1;
+    return `<li style="--c:${color(p.i)}" class="${p.result.amount === top ? "win" : ""}"><span class="rank">#${rank}</span><span class="nm">${esc(p.name)} <span class="how">${how[p.result.how]}</span></span><span class="sc">${money(p.result.amount)}</span></li>`;
+  }).join("")}</ol>`;
+}
+
+/* ---------- Rendering ---------- */
+function setStatus(html) { state.statusMsg = html; }
+
+function renderAll() {
+  const g = game();
+  $("#nowPlaying").innerHTML = g ? `${dot(state.current)}<b>${esc(me().name)}</b>'s game · ${g.stage === "final" ? "Final decision" : `Offer ${Math.min(g.round + 1, cfg().rounds.length)} of ${cfg().rounds.length}`}` : "";
+  renderMoney();
+  renderCenter();
+  renderPlayers();
+}
+
+function renderMoney() {
+  const amts = cfg().amounts, half = amts.length / 2;
+  const gone = new Set(game().opened.map(i => game().amounts[i]));
+  const col = list => list.map(a => `<div class="mrow${gone.has(a) ? " gone" : ""}" data-amt="${a}">${money(a)}</div>`).join("");
+  $("#moneyLow").innerHTML = col(amts.slice(0, half));
+  $("#moneyHigh").innerHTML = col(amts.slice(half));
+}
+
+function caseHtml(i, extra = "") {
+  return `<span class="cnum">${i + 1}</span>${extra}`;
+}
+
+function renderCenter() {
+  const g = game();
+  const showCases = g.stage === "pick" || g.stage === "open";
+  $("#cases").hidden = !showCases;
+  $("#offerPanel").hidden = g.stage !== "offer";
+  $("#finalPanel").hidden = g.stage !== "final";
+  $("#bottomRow").hidden = g.stage === "pick";
+  if (g.stage === "pick") setStatus(`${dot(state.current)}<b>${esc(me().name)}</b>, pick your case!`);
+  $("#status").innerHTML = state.statusMsg || "";
+
+  const wrap = $("#cases");
+  wrap.style.setProperty("--per-row", cfg().perRow);
+  wrap.classList.toggle("picking", g.stage === "pick");
+  wrap.innerHTML = "";
+  g.amounts.forEach((amt, i) => {
+    if (i === g.own) {
+      const slot = document.createElement("div");
+      slot.className = "case-slot";
+      slot.textContent = "Yours";
+      wrap.appendChild(slot);
+      return;
+    }
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.i = i;
+    const opened = g.opened.includes(i);
+    b.className = "case" + (opened ? ` opened ${isHigh(amt) ? "high" : "low"}` : "");
+    b.style.animation = opened ? "none" : "";
+    b.innerHTML = caseHtml(i, opened ? `<span class="camt">${money(amt)}</span>` : "");
+    b.disabled = opened;
+    b.setAttribute("aria-label", opened ? `Case ${i + 1}, opened, had ${money(amt)}` : `Case ${i + 1}`);
+    b.addEventListener("click", () => clickCase(i));
+    wrap.appendChild(b);
+  });
+
+  $("#ownSlot").innerHTML = g.own == null ? "" : `<div class="own-label">${esc(me().name)}'s case</div><div class="case" style="display:block"><span class="cnum">${g.own + 1}</span></div>`;
+  $("#offersStrip").innerHTML = g.offers.length
+    ? `Offers: ${g.offers.map(o => `<span class="offer-chip">${money(o)}</span>`).join("")}`
+    : "";
+
+  if (g.stage === "offer") {
+    $("#offerKicker").textContent = `${banker()} offers…`;
+    $("#offerAmt").textContent = money(g.offer);
+    $("#offerLine").textContent = g.line;
+    const prev = g.offers.slice(0, -1);
+    $("#offerHistory").innerHTML = prev.length ? `Earlier offers: ${prev.map(o => `<span class="offer-chip">${money(o)}</span>`).join("")}` : "";
+    $("#dealBtn").disabled = $("#noDealBtn").disabled = busy;
+  }
+  if (g.stage === "final") {
+    const other = unopened().find(i => i !== g.own);
+    $("#finalText").innerHTML = `${esc(me().name)}, keep case <b>#${g.own + 1}</b> or swap it for case <b>#${other + 1}</b>?<br>One has <b class="gold">${money(Math.max(...remainingAmounts()))}</b>, the other has <b>${money(Math.min(...remainingAmounts()))}</b>.`;
+    $("#finalCases").innerHTML = `
+      <figure style="margin:0"><div class="case" style="display:block;margin:auto"><span class="cnum">${g.own + 1}</span></div><figcaption>Your case</figcaption></figure>
+      <figure style="margin:0"><div class="case" style="display:block;margin:auto"><span class="cnum">${other + 1}</span></div><figcaption>Last case</figcaption></figure>`;
+  }
+}
+
+function renderPlayers() {
+  const wrap = $("#players");
+  wrap.innerHTML = "";
+  state.players.forEach((p, i) => {
+    const chip = document.createElement("span");
+    chip.className = "pchip" + (i === state.current && !state.finished ? " now" : "");
+    const status = p.result ? `<span class="res">${money(p.result.amount)}</span>` : i === state.current ? `<span class="wait">playing now</span>` : `<span class="wait">waiting</span>`;
+    chip.innerHTML = `${dot(i)}${esc(p.name)} ${status}`;
+    wrap.appendChild(chip);
+  });
+  $("#addBtn").hidden = state.players.length >= MAX_PLAYERS;
+}
+
+/* ---------- Overlay & confetti ---------- */
+function button(label, cls, fn) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn " + cls;
+  b.textContent = label;
+  b.addEventListener("click", fn);
+  return b;
+}
+
+function showOverlay(html, buttons) {
+  const card = $("#ocard");
+  card.innerHTML = html + `<div class="row"></div>`;
+  const row = card.querySelector(".row");
+  buttons.forEach(([label, cls, fn]) => row.appendChild(button(label, cls, fn)));
+  $("#overlay").hidden = false;
+  row.querySelector(".primary")?.focus();
+}
+function hideOverlay() { $("#overlay").hidden = true; }
+
+function confetti(count) {
+  const colors = ["#ffc845", "#3b8cff", "#22c55e", "#ef4444", "#ffffff", "#c084fc"];
+  for (let n = 0; n < count; n++) {
+    const d = document.createElement("div");
+    d.className = "confetti";
+    d.style.left = Math.random() * 100 + "vw";
+    d.style.background = colors[n % colors.length];
+    d.style.animationDuration = 2.5 + Math.random() * 2.5 + "s";
+    d.style.animationDelay = Math.random() * 1.2 + "s";
+    d.style.borderRadius = Math.random() < .4 ? "50%" : "2px";
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 6500);
+  }
+}
+
+/* ---------- Setup ---------- */
+function readNames() { return [...document.querySelectorAll("#names input")].map(i => i.value); }
+
+function renderNames(names, focusIdx) {
+  const wrap = $("#names");
+  wrap.innerHTML = "";
+  names.forEach((name, i) => {
+    const row = document.createElement("div");
+    row.className = "name-field";
+    row.style.setProperty("--c", color(i));
+    row.innerHTML = `<span class="num">${i + 1}</span><input maxlength="16" placeholder="Player ${i + 1}" aria-label="Player ${i + 1} name"><button type="button" class="remove" aria-label="Remove player ${i + 1}">×</button>`;
+    row.querySelector("input").value = name;
+    const rm = row.querySelector(".remove");
+    rm.hidden = names.length <= MIN_PLAYERS;
+    rm.addEventListener("click", () => { const list = readNames(); list.splice(i, 1); renderNames(list); });
+    wrap.appendChild(row);
+  });
+  $("#addPlayer").hidden = names.length >= MAX_PLAYERS;
+  $("#playerCount").textContent = `${names.length} of ${MAX_PLAYERS} max`;
+  if (focusIdx != null) wrap.querySelectorAll("input")[focusIdx]?.focus();
+}
+
+$("#addPlayer").addEventListener("click", () => {
+  const list = readNames();
+  if (list.length >= MAX_PLAYERS) return;
+  list.push("");
+  renderNames(list, list.length - 1);
+});
+
+function showSetup() {
+  hideOverlay();
+  stopOfferClock();
+  const saved = load();
+  renderNames(saved ? saved.players.map(p => p.name) : ["", "", "", ""]);
+  $("#prize").value = saved?.prize && saved.prize !== DEFAULT_PRIZE ? saved.prize : "";
+  const size = String(saved?.size || 26);
+  document.querySelectorAll('input[name="size"]').forEach(r => { r.checked = r.value === size; });
+  const resume = $("#resumeBtn");
+  resume.hidden = !saved || saved.finished;
+  if (saved) resume.textContent = `Continue saved game — ${saved.label || "Party Mix"} (${saved.players.map(p => p.name).join(", ")})`;
+  $("#game").hidden = true;
+  $("#setup").hidden = false;
+  if (!picker) picker = GameNight.mountPicker($("#picker"), { game: GAME });
+  else { picker.refresh(); GameNight.applyLook(GameNight.lookFor(GAME, picker.selection)); }
+  window.scrollTo(0, 0);
+}
+
+let picker = null;
+
+// Use the theme's values only if they're a proper ascending list of the right length.
+const goodAmounts = (list, n) => Array.isArray(list) && list.length === n && list.every((v, i) => v > 0 && (!i || v > list[i - 1])) ? list : null;
+
+$("#setupForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const startBtn = $('#setupForm button[type="submit"]');
+  startBtn.disabled = true;
+  let res;
+  try { res = await GameNight.resolve(GAME, picker.selection); }
+  catch (err) { GameNight.toast(esc(err.message), "bad"); startBtn.disabled = false; return; }
+  startBtn.disabled = false;
+  const size = Number(document.querySelector('input[name="size"]:checked').value);
+  const key = size === 26 ? "amounts26" : "amounts16";
+  const c = res.content || {}, f = res.fallback || {};
+  state = {
+    level: picker.level,
+    timer: picker.timer,
+    players: readNames().map((n, i) => ({ name: n.trim() || `Player ${i + 1}`, result: null })),
+    current: 0,
+    size,
+    amounts: goodAmounts(c[key], size) || goodAmounts(f[key], size),
+    currency: String(c.currency || f.currency || "$").slice(0, 3),
+    banker: String(c.banker || f.banker || "The Banker").slice(0, 30),
+    look: res.look,
+    label: res.label,
+    prize: $("#prize").value.trim() || DEFAULT_PRIZE,
+    game: null,
+    finished: false,
+  };
+  GameNight.applyLook(state.look);
+  $("#setup").hidden = true;
+  $("#game").hidden = false;
+  startPlayer(0);
+});
+
+$("#resumeBtn").addEventListener("click", () => {
+  state = load();
+  if (!state) return;
+  GameNight.applyLook(state.look);
+  $("#setup").hidden = true;
+  $("#game").hidden = false;
+  busy = false;
+  if (!state.game) { startPlayer(state.players.findIndex(p => !p.result)); return; }
+  renderAll();
+  if (game().stage === "done") showResult();
+});
+
+/* ---------- Wiring ---------- */
+$("#dealBtn").addEventListener("click", deal);
+$("#noDealBtn").addEventListener("click", noDeal);
+$("#keepBtn").addEventListener("click", () => finalChoice(false));
+$("#swapBtn").addEventListener("click", () => finalChoice(true));
+$("#setupBtn").addEventListener("click", showSetup);
+
+$("#addBtn").addEventListener("click", () => {
+  if (state.players.length >= MAX_PLAYERS) return;
+  const name = prompt("New player's name:");
+  if (name == null) return;
+  state.players.push({ name: name.trim().slice(0, 16) || `Player ${state.players.length + 1}`, result: null });
+  save();
+  renderPlayers();
+});
+
+$("#endBtn").addEventListener("click", () => {
+  if (busy) return;
+  if (!state.players.some(p => p.result)) { alert("Nobody has finished a game yet!"); return; }
+  if (confirm("End the game now? Only players who've finished will be ranked.")) showEnd();
+});
+
+// Host shortcuts: type a case number (then wait a moment or press Enter), D = Deal, N = No Deal.
+let typed = "", typedTimer = null;
+function commitTyped() {
+  clearTimeout(typedTimer);
+  const n = Number(typed) - 1;
+  typed = "";
+  if (state?.game && n >= 0 && n < game().amounts.length) clickCase(n);
+}
+document.addEventListener("keydown", e => {
+  if (!state?.game || $("#game").hidden || !$("#overlay").hidden) return;
+  if (e.target.closest?.("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const g = game();
+  if (/^[0-9]$/.test(e.key) && (g.stage === "pick" || g.stage === "open")) {
+    typed += e.key;
+    clearTimeout(typedTimer);
+    if (Number(typed) * 10 > g.amounts.length) commitTyped();
+    else typedTimer = setTimeout(commitTyped, 800);
+  } else if (e.key === "Enter" && typed) {
+    e.preventDefault();
+    commitTyped();
+  } else if (g.stage === "offer" && !busy && (e.key === "d" || e.key === "D")) deal();
+  else if (g.stage === "offer" && !busy && (e.key === "n" || e.key === "N")) noDeal();
+});
+
+showSetup();
+</script>
+</body>
+</html>

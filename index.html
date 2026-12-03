@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game Night</title>
+<meta name="description" content="Host-led game show games for your next game night: trivia boards, wheels, cases, ladders, surveys and more — with themes for every group, or make your own.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/gamekit.css">
+<style>
+  :root {
+    --bg: #0b0a1f;
+    --gold: #ffd23f;
+    --soft: #d9d6f5;
+    --muted: #9b97c6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse at 15% -10%, rgba(255,79,163,.28), transparent 45%),
+      radial-gradient(ellipse at 85% -10%, rgba(34,211,238,.25), transparent 45%),
+      radial-gradient(ellipse at 50% 120%, rgba(123,44,191,.45), transparent 60%),
+      var(--bg);
+    color: #fff;
+    font-family: Nunito, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .display { font-family: "Lilita One", Impact, sans-serif; font-weight: 400; letter-spacing: .5px; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+
+  header { text-align: center; padding: clamp(28px, 6vh, 56px) 16px 10px; }
+  .marquee { display: inline-flex; gap: 8px; margin-bottom: 10px; }
+  .marquee span { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px var(--gold); animation: blink 1.2s ease-in-out infinite; }
+  .marquee span:nth-child(2n) { animation-delay: .6s; background: #ff4fa3; box-shadow: 0 0 10px #ff4fa3; }
+  @keyframes blink { 50% { opacity: .25; } }
+  h1 { margin: 0; font-size: clamp(48px, 11vw, 96px); line-height: .95; background: linear-gradient(90deg, #ff4fa3, var(--gold), #22d3ee); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 5px 0 rgba(0,0,0,.4)); }
+  .tagline { margin: 12px auto 0; max-width: 600px; color: var(--soft); font-weight: 700; font-size: clamp(16px, 2vw, 20px); }
+
+  /* Theme row */
+  .themes { max-width: 1200px; margin: 18px auto 0; padding: 0 16px; }
+  .themes-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 10px; }
+  .themes-head h2 { margin: 0; font-size: 26px; }
+  .themes-head p { margin: 0; color: var(--muted); font-weight: 700; }
+  .themes-head p b { color: #fff; }
+  .theme-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+  .theme { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 2px solid rgba(255,255,255,.16); background: linear-gradient(140deg, var(--g1), var(--g2)); color: #fff; font: inherit; font-weight: 900; text-align: left; cursor: pointer; transition: transform .12s, border-color .12s, box-shadow .12s; }
+  .theme .e { font-size: 26px; line-height: 1; }
+  .theme .n { line-height: 1.1; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+  .theme .n small { display: block; font-weight: 700; font-size: 12px; opacity: .85; }
+  .theme:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.5); }
+  .theme.on { border-color: var(--ga); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ga) 45%, transparent); }
+  .theme.on::after { content: "✓"; position: absolute; top: -8px; right: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ga); color: #111; font-size: 12px; }
+  .themes-head p { flex: 1; }
+  #settingsBtn { color: #fff; }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+  .card {
+    position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 210px; padding: 20px 20px 18px; border-radius: 22px;
+    background: linear-gradient(140deg, var(--a), var(--b)); color: #fff; text-decoration: none;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.25); overflow: hidden;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .card::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 85% 15%, rgba(255,255,255,.22), transparent 45%); pointer-events: none; }
+  .card:hover { transform: translateY(-5px) rotate(-.4deg); box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 0 0 3px rgba(255,255,255,.5); }
+  .card .emoji { font-size: 52px; line-height: 1; filter: drop-shadow(0 4px 4px rgba(0,0,0,.3)); }
+  .card h2 { margin: 4px 0 0; font-size: 30px; line-height: 1; text-shadow: 0 3px 0 rgba(0,0,0,.3); }
+  .card p { margin: 0; font-weight: 700; font-size: 16px; color: rgba(255,255,255,.92); text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; padding-right: 92px; }
+  .tags span { padding: 3px 10px; border-radius: 999px; background: rgba(0,0,0,.3); font-weight: 800; font-size: 13px; }
+  .play { position: absolute; right: 16px; bottom: 16px; padding: 7px 16px; border-radius: 999px; background: #fff; color: #1a0b33; font-weight: 900; font-size: 15px; box-shadow: 0 4px 0 rgba(0,0,0,.25); }
+  .saved { position: absolute; top: 14px; right: 14px; padding: 3px 10px; border-radius: 999px; background: var(--gold); color: #1a0b33; font-weight: 900; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+
+  .tips { max-width: 1200px; margin: 6px auto 0; padding: 0 16px 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+  .tip { padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); color: var(--soft); font-weight: 700; font-size: 15px; }
+  .tip b { color: #fff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="marquee" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <h1 class="display">Game Night</h1>
+  <p class="tagline">Pick a theme and a game — you're the host! Share your screen and click for everyone.</p>
+</header>
+
+<section class="themes" aria-labelledby="themesTitle">
+  <div class="themes-head">
+    <h2 class="display" id="themesTitle">1. Pick your topics</h2>
+    <p id="themeNote"></p>
+    <button type="button" class="gk-btn" id="settingsBtn">⚙ Settings</button>
+  </div>
+  <div class="theme-row" id="themeRow" role="group" aria-labelledby="themesTitle"></div>
+</section>
+
+<main>
+  <h2 class="display" style="margin:0 0 12px;font-size:26px">2. Pick a game</h2>
+  <div class="grid">
+    <a class="card" href="jeopardy.html" data-key="jeopardy-save-v1" style="--a:#1d2bb8;--b:#c99a00">
+      <span class="saved" hidden>Saved game</span>
+      <div class="emoji" aria-hidden="true">🟦</div>
+      <h2 class="display">Jeopardy</h2>
+      <p>Pick a square, answer the clue. Daily Doubles and Final Jeopardy.</p>
+      <div class="tags"><span>2–8 players</span><span>Trivia</span></div>
+      <span class="play">Play →</span>
+    </a>
+    <a class="card" href="wheel-of-fortune.html" data-key="wheel-of-fortune-save-v1" style="--a:#4a1fb0;--b:#f2b705">
+      <span class="saved" hidden>Saved game</span>
+      <div class="emoji" aria-hidden="true">🎡</div>
+      <h2 class="display">Wheel of Fortune</h2>
+      <p>Spin, call letters, buy vowels, and go for the bonus envelope.</p>
+      <div class="tags"><span>2–8 players</span><span>Word puzzle</span></div>
+      <span class="play">Play →</span>
+    </a>
+    <a class="card" href="deal-or-no-deal.html" data-key="deal-or-no-deal-save-v1" style="--a:#0a2252;--b:#c99300">
+      <span class="saved" hidden>Saved game</span>
+      <div class="emoji" aria-hidden="true">💼</div>
+      <h2 class="display">Deal or No Deal</h2>
+      <p>26 cases, one Banker. Take the offer — or keep going?</p>
+      <div class="tags"><span>1–8 players</span><span>Nerves</span></div>
+      <span class="play">Play →</span>
+    </a>
+    <a class="card" href="millionaire.html" data-key="millionaire-save-v1" style="--a:#10154a;--b:#6a4cff">
+      <span class="saved" hidden>Saved game</span>
+      <div class="emoji" aria-hidden="true">💰</div>
+      <h2 class="display">Millionaire</h2>
+      <p>15 questions to $1,000,000 with 50:50, Ask the Audience, and Phone a Friend.</p>
+      <div class="tags"><span>1–8 players</span><span>Trivia</span></div>
+      <span class="play">Play →</span>
+    </a>
+    <a class="card" href="family-feud.html" data-key="family-feud-save-v1" style="--a:#1f4fd8;--b:#e0a800">
+      <span class="saved" hidden>Saved game</span>
+      <div class="emoji" aria-hidden="true">📋</div>
+      <h2 class="display">Family Feud</h2>
+      <p>Survey says! Face-offs, strikes, steals, and Fast Money.</p>
+      <div class="tags"><span>2 teams</span><span>Surveys</span></div>
+      <span class="play">Play →</span>
+    </a>
+    <a class="card" href="chain-reaction.html" data-key="chain-reaction-save-v1" style="--a:#0a1f3f;--b:#0891b2">
+      <span class="saved" hidden>Saved game</span>
+      <div class="emoji" aria-hidden="true">⛓️</div>
+      <h2 class="display">Chain Reaction</h2>
+      <p>Link the words — fewer letters showing means more points.</p>
+      <div class="tags"><span>2–8 players</span><span>Word game</span></div>
+      <span class="play">Play →</span>
+    </a>
+    <a class="card" href="price-is-right.html" data-key="price-is-right-save-v1" style="--a:#6a1fb0;--b:#ff4fa3">
+      <span class="saved" hidden>Saved game</span>
+      <div class="emoji" aria-hidden="true">🏷️</div>
+      <h2 class="display">The Price Is Right</h2>
+      <p>Bid, play Plinko, spin the Big Wheel, and win the Showcase.</p>
+      <div class="tags"><span>2–8 players</span><span>Pricing</span></div>
+      <span class="play">Play →</span>
+    </a>
+    <a class="card" href="press-your-luck.html" data-key="press-your-luck-save-v1" style="--a:#0d1f8a;--b:#e8291c">
+      <span class="saved" hidden>Saved game</span>
+      <div class="emoji" aria-hidden="true">😈</div>
+      <h2 class="display">Press Your Luck</h2>
+      <p>Earn spins with trivia, then hit STOP! Big bucks — no Whammies!</p>
+      <div class="tags"><span>2–6 players</span><span>Trivia + luck</span></div>
+      <span class="play">Play →</span>
+    </a>
+  </div>
+</main>
+
+<section class="tips" aria-label="Hosting tips">
+  <div class="tip">✏️ <b>Make your own.</b> Every game has a “＋ Make your own” button on its setup screen — write your own questions, puzzles or surveys, or copy a theme and tweak it.</div>
+  <div class="tip">📺 <b>On a video call?</b> Share just this browser window, not your whole screen — some games open a private host-answers window.</div>
+  <div class="tip">💾 <b>Games save as you go.</b> Close the tab by accident? Open the game again and hit “Continue saved game.”</div>
+</section>
+
+<script src="shared/gamekit.js"></script>
+<script src="themes/index.js"></script>
+<script>
+  const GN = GameNight, esc = GN.util.esc;
+
+  function renderThemes() {
+    const visible = GN.visibleThemes();
+    const picked = GN.topics();
+    const row = document.getElementById("themeRow");
+    row.innerHTML = visible.map(t => {
+      const look = t.look || { tile1: "#ff4fa3", bg2: "#3a0f7a", accent: "#ffd23f" };
+      const on = picked.includes(t.id);
+      return `<button type="button" class="theme${on ? " on" : ""}" aria-pressed="${on}" data-id="${esc(t.id)}" style="--g1:${look.tile1};--g2:${look.bg2};--ga:${look.accent}">
+        <span class="e" aria-hidden="true">${t.emoji}</span><span class="n">${esc(t.name)}<small>${esc(t.blurb || "")}</small></span></button>`;
+    }).join("");
+    row.querySelectorAll(".theme").forEach(b => b.addEventListener("click", () => { GN.toggleTopic(b.dataset.id); renderThemes(); }));
+    document.getElementById("themeNote").innerHTML = `Pick one or mix several. Games ask questions from <b>${esc(GN.labelFor("jeopardy", { kind: "topics", ids: picked }))}</b>`;
+  }
+
+  document.getElementById("settingsBtn").addEventListener("click", () => GN.openSettings({ onChange: renderThemes }));
+  renderThemes();
+
+  // Flag games that have a saved, unfinished game in this browser.
+  document.querySelectorAll(".card[data-key]").forEach(card => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(card.dataset.key));
+      if (saved && !saved.finished) card.querySelector(".saved").hidden = false;
+    } catch (e) {}
+  });
+</script>
+</body>
+</html>

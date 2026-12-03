@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Press Your Luck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/gamekit.css">
+<style>
+  :root {
+    --panel: #13206b;
+    --panel-2: #0a1245;
+    --gold: var(--accent, #ffd400);
+    --gold-deep: var(--accent-deep, #c99f00);
+    --red: var(--accent-2, #ff3b30);
+    --sq1: var(--tile-1, #2148d6);
+    --sq2: var(--tile-2, #0f2380);
+    --ink: #0b1030;
+    --soft: #d6defc;
+    --muted: #93a0d8;
+    --line: #2a3d9c;
+    --bad: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% -10%, var(--bg-1, #2a4ae0) 0%, var(--bg-2, #0d1a6a) 45%, var(--bg-3, #040a2a) 100%) fixed;
+    color: #fff;
+    font-family: Nunito, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  [hidden] { display: none !important; }
+  .display { font-family: var(--font-display, "Lilita One"), Impact, sans-serif; font-weight: 400; letter-spacing: .5px; }
+  .grad { background: linear-gradient(90deg, var(--red), var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -1px; margin-right: 6px; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+  .muted { color: var(--muted); font-weight: 700; }
+
+  /* Buttons */
+  .btn { border: 0; border-radius: 14px; padding: 12px 20px; font-weight: 900; transition: transform .1s, box-shadow .1s, filter .15s, opacity .15s; }
+  .btn.primary { background: var(--gold); color: var(--ink); box-shadow: 0 5px 0 var(--gold-deep); }
+  .btn.primary:not(:disabled):hover { filter: brightness(1.06); }
+  .btn.primary:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px 0 var(--gold-deep); }
+  .btn.ghost { background: rgba(255,255,255,.05); color: var(--soft); border: 2px solid var(--line); }
+  .btn.ghost:not(:disabled):hover { border-color: var(--gold); color: #fff; }
+  .btn.ok { background: #22c55e; color: #fff; box-shadow: 0 5px 0 #15803d; }
+  .btn.no { background: var(--bad); color: #fff; box-shadow: 0 5px 0 #991b1b; }
+  .btn.ok.off, .btn.no.off { opacity: .45; }
+  .btn:disabled { opacity: .4; }
+  .btn.big { width: 100%; font-family: var(--font-display, "Lilita One"), sans-serif; font-weight: 400; font-size: 26px; letter-spacing: 1px; padding: 14px; }
+  .btn.sm { padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+
+  /* Setup */
+  #setup { position: relative; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 64px 16px 24px; }
+  .setup-card {
+    width: 100%; max-width: 660px; text-align: center;
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border: 3px solid var(--gold); border-radius: 24px; padding: 26px clamp(18px, 5vw, 36px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 60px rgba(255,212,0,.12), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .mascot { width: 84px; height: 84px; margin: 0 auto; animation: wobble 2.4s ease-in-out infinite; }
+  @keyframes wobble { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-4px); } }
+  .title { margin: 8px 0 0; line-height: .95; }
+  .title .top { display: block; font-size: clamp(30px, 7vw, 44px); color: #fff; }
+  .title .bottom { display: block; font-size: clamp(48px, 12vw, 78px); }
+  .sub { color: var(--soft); font-weight: 700; margin: 14px 0 6px; font-size: 17px; }
+  .howto { list-style: none; padding: 0; margin: 0 auto; max-width: 500px; text-align: left; color: var(--soft); font-size: 15px; font-weight: 600; display: grid; gap: 3px; }
+  .howto li::before { content: "● "; color: var(--gold); }
+  .section-label { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 2px 8px; font-weight: 900; color: var(--soft); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+  .section-label .count { color: var(--muted); font-weight: 700; text-transform: none; letter-spacing: 0; }
+  .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+  .name-field { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,.25); border: 2px solid var(--line); border-radius: 14px; padding: 5px 6px 5px 8px; transition: border-color .15s; }
+  .name-field:focus-within { border-color: var(--c); }
+  .num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--c); color: var(--ink); display: grid; place-items: center; font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 17px; }
+  .name-field input { flex: 1; min-width: 0; background: transparent; border: 0; color: #fff; font-size: 19px; font-weight: 800; padding: 8px 2px; outline: none; }
+  .name-field input::placeholder, .text-field input::placeholder { color: var(--muted); }
+  .remove { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; }
+  .remove:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .add-player { margin-top: 10px; width: 100%; border: 2px dashed var(--line); background: transparent; color: var(--soft); border-radius: 14px; padding: 10px; font-weight: 900; font-size: 16px; }
+  .add-player:hover { border-color: var(--gold); color: #fff; }
+  .text-field { display: block; background: rgba(0,0,0,.25); border: 2px solid var(--line); border-radius: 14px; padding: 4px 14px; }
+  .text-field:focus-within { border-color: var(--gold); }
+  .text-field input { width: 100%; background: transparent; border: 0; color: #fff; font-size: 18px; font-weight: 800; padding: 9px 0; outline: none; }
+  .options-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 24px; margin: 18px 0; color: var(--soft); font-weight: 700; }
+  .options-row select { background: var(--panel-2); color: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; font-weight: 800; }
+  #resumeBtn { width: 100%; margin-top: 12px; }
+  .home-link { position: absolute; top: 14px; left: 16px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.25); color: #fff; font-weight: 800; font-size: 14px; text-decoration: none; }
+  .home-link:hover { background: rgba(0,0,0,.55); border-color: rgba(255,255,255,.5); }
+
+  /* Game layout */
+  #game { min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: 16px; padding: 10px 16px; max-width: 1440px; width: 100%; margin: 0 auto; }
+  .brand { font-size: 24px; white-space: nowrap; }
+  .round-label { flex: 1; text-align: center; font-weight: 900; font-size: clamp(15px, 1.8vw, 20px); color: var(--soft); text-transform: uppercase; letter-spacing: 1.5px; }
+  .q-clock { display: inline-flex; }
+  .q-clock .gk-clock { --clock: 46px; }
+  .actions { display: flex; gap: 8px; }
+  .stage { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) clamp(250px, 25vw, 360px); gap: clamp(12px, 1.8vw, 24px); align-items: center; padding: 0 16px 14px; max-width: 1440px; width: 100%; margin: 0 auto; }
+  .play { display: flex; justify-content: center; min-width: 0; }
+
+  /* The Big Board */
+  .board-box { container-type: inline-size; position: relative; width: min(100%, calc((100vh - 96px) * 1.2), 980px); }
+  .board {
+    position: relative; width: 100%; aspect-ratio: 6 / 5; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: 1cqw; padding: 1.2cqw; border-radius: 2.4cqw;
+    background: linear-gradient(180deg, #0c1a5c, #040a2a); border: .7cqw solid var(--gold);
+    box-shadow: 0 0 0 .6cqw var(--red), 0 0 40px rgba(255,212,0,.25), 0 20px 50px rgba(0,0,0,.5);
+  }
+  .sq {
+    position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 1.3cqw; padding: .5cqw;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; line-height: 1.02;
+    background: linear-gradient(180deg, var(--sq1), var(--sq2)); border: .45cqw solid rgba(255,255,255,.2); color: #fff;
+  }
+  .sq .amt { font-family: var(--font-display, "Lilita One"), Impact, sans-serif; font-size: 3.5cqw; color: var(--gold); text-shadow: .25cqw .25cqw 0 rgba(0,0,0,.45); }
+  .sq .plus { margin-top: .3cqw; font-weight: 900; font-size: 1.3cqw; letter-spacing: .05em; color: #fff; }
+  .sq.spin { background: linear-gradient(180deg, #16a35c, #0a5c33); }
+  .sq.prize { background: linear-gradient(180deg, #8b3fd6, #3e0b75); }
+  .sq .pe { font-size: 3.2cqw; line-height: 1.1; }
+  .sq .pn { font-weight: 900; font-size: 1.25cqw; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .sq .pv { font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 1.7cqw; color: var(--gold); }
+  /* Near-black with a red ring, so Whammies stand out even on themes with red squares. */
+  .sq.whammy { background: radial-gradient(circle at 50% 42%, #4a0808, #0d0202 78%); border-color: #ff3b30; }
+  .sq.whammy .wt { color: #ff6b5f; }
+  .sq.whammy svg { width: 6.6cqw; height: 6.6cqw; }
+  .sq .wt { font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 1.6cqw; letter-spacing: .1em; }
+  .sq.special { background: linear-gradient(180deg, #ffb020, #d1500b); }
+  .sq .sp { font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 1.95cqw; letter-spacing: .03em; text-shadow: .2cqw .2cqw 0 rgba(0,0,0,.35); }
+  .sq.lit { border-color: #fff; box-shadow: 0 0 0 .55cqw var(--gold), 0 0 3.5cqw var(--gold); filter: brightness(1.3); z-index: 1; }
+  .sq.landed { border-color: #fff; box-shadow: 0 0 0 .6cqw var(--gold), 0 0 4cqw var(--gold); z-index: 1; animation: landed .9s ease-in-out 3; }
+  @keyframes landed { 50% { box-shadow: 0 0 0 .6cqw #fff, 0 0 5cqw #fff; } }
+
+  .center {
+    grid-area: 2 / 2 / 5 / 6; min-width: 0; min-height: 0; overflow: auto; border-radius: 1.8cqw; padding: 1.4cqw;
+    display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: .9cqw; text-align: center;
+    background: radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.1), transparent 60%), linear-gradient(180deg, var(--panel), var(--panel-2));
+    border: .35cqw solid rgba(255,255,255,.15);
+  }
+  .center .who { font-weight: 900; font-size: 2cqw; color: var(--soft); }
+  .center .who b { color: #fff; }
+  .center .who .must { color: #fbbf24; }
+  .center .row { display: flex; flex-wrap: wrap; gap: .9cqw; justify-content: center; }
+  .center .btn { font-size: 1.75cqw; padding: 1cqw 1.8cqw; border-radius: 1.2cqw; }
+  .center .btn.press { font-family: var(--font-display, "Lilita One"), sans-serif; font-weight: 400; font-size: 2.6cqw; letter-spacing: .05em; padding: 1.1cqw 3cqw; }
+  .pass-row { display: flex; flex-wrap: wrap; gap: .6cqw; align-items: center; justify-content: center; font-weight: 800; font-size: 1.5cqw; color: var(--muted); }
+  .center .btn.pass { font-size: 1.5cqw; padding: .6cqw 1.3cqw; border-radius: 99px; }
+  .center .btn.pass .dot { width: 1.3cqw; height: 1.3cqw; margin-right: .5cqw; }
+  .stop {
+    border: 0; border-radius: 50%; width: 15cqw; height: 15cqw; flex: none;
+    background: radial-gradient(circle at 40% 35%, #ff7b6e, var(--red) 55%, #8a0f0a); color: #fff;
+    font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 3.8cqw; letter-spacing: .05em; text-shadow: .3cqw .3cqw 0 rgba(0,0,0,.4);
+    box-shadow: 0 .9cqw 0 #6b0b07, 0 0 0 .7cqw var(--gold), 0 0 4cqw rgba(255,59,48,.6);
+    animation: throb .6s ease-in-out infinite;
+  }
+  .stop:active { transform: translateY(.6cqw); box-shadow: 0 .3cqw 0 #6b0b07, 0 0 0 .7cqw var(--gold); }
+  @keyframes throb { 50% { transform: scale(1.06); } }
+  .chant { font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 2.4cqw; color: var(--gold); letter-spacing: .04em; }
+  .hint { font-size: 1.35cqw; font-weight: 800; color: var(--muted); }
+
+  .result { display: flex; flex-direction: column; align-items: center; gap: .2cqw; }
+  .result .note { font-weight: 900; font-size: 1.6cqw; color: #fbbf24; text-transform: uppercase; letter-spacing: .1em; }
+  .result .big { font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 5cqw; line-height: 1; color: var(--gold); text-shadow: .3cqw .3cqw 0 rgba(0,0,0,.4); overflow-wrap: anywhere; }
+  .result.prize .big { font-size: 3.4cqw; color: #fff; }
+  .result .r-emoji { font-size: 5cqw; line-height: 1; }
+  .result .r-sub { font-weight: 900; font-size: 1.9cqw; color: #fff; }
+  .result.whammy .big { color: #fff; -webkit-text-stroke: .25cqw var(--red); }
+  .result.whammy svg { width: 8cqw; height: 8cqw; }
+  .result.pass .big { font-size: 3.6cqw; color: #fbbf24; }
+
+  .whammy-pop { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; }
+  .whammy-pop .wp { width: 46%; text-align: center; animation: whammyIn 1.9s cubic-bezier(.2,1.4,.4,1) forwards; }
+  .whammy-pop svg { width: 100%; height: auto; filter: drop-shadow(0 1cqw 1.5cqw rgba(0,0,0,.6)); }
+  .whammy-pop b { display: block; margin-top: -2cqw; font-family: var(--font-display, "Lilita One"), sans-serif; font-weight: 400; font-size: 9cqw; color: #fff; -webkit-text-stroke: .35cqw var(--red); text-shadow: .5cqw .5cqw 0 rgba(0,0,0,.5); }
+  @keyframes whammyIn { 0% { transform: scale(.2) rotate(-25deg); opacity: 0; } 18% { transform: scale(1.12) rotate(8deg); opacity: 1; } 30% { transform: scale(.96) rotate(-5deg); } 42% { transform: scale(1.02) rotate(3deg); } 80% { transform: scale(1) rotate(0); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+
+  /* Question rounds */
+  .qpanel {
+    width: min(100%, 980px); text-align: center; padding: clamp(18px, 2.6vw, 30px) clamp(16px, 3vw, 36px);
+    background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 4px solid var(--gold); border-radius: 26px;
+    box-shadow: 0 0 0 5px var(--red), 0 20px 50px rgba(0,0,0,.5);
+  }
+  .q-kicker { text-transform: uppercase; letter-spacing: 3px; font-weight: 900; color: var(--soft); font-size: 14px; }
+  .q-text { margin: 10px auto 16px; max-width: 860px; font-weight: 900; font-size: clamp(22px, 2.8vw, 38px); line-height: 1.2; }
+  .q-note { font-weight: 800; color: var(--soft); font-size: clamp(15px, 1.5vw, 19px); margin: 6px 0 12px; }
+  .q-note b { color: #fff; }
+  .buzzers { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 12px; }
+  .buzz { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px 12px 12px; border-radius: 16px; border: 3px solid var(--c); background: rgba(0,0,0,.25); color: #fff; font-weight: 900; font-size: clamp(16px, 1.6vw, 21px); transition: transform .1s, background .15s; }
+  .buzz:hover { transform: translateY(-2px); background: color-mix(in srgb, var(--c) 30%, transparent); }
+  .buzz .k { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: var(--ink); font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 16px; }
+  .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 860px; margin: 0 auto 12px; }
+  .choice { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: rgba(0,0,0,.3); border: 2px solid var(--line); text-align: left; font-weight: 800; font-size: clamp(16px, 1.6vw, 21px); }
+  .choice .L { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--ink); font-family: var(--font-display, "Lilita One"), sans-serif; }
+  .choice.right { background: #15803d; border-color: #86efac; box-shadow: 0 0 20px rgba(134,239,172,.5); }
+  .choice.dim { opacity: .45; }
+  .tally { display: grid; gap: 10px; justify-items: center; margin: 4px 0 14px; }
+  .tally-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; }
+  .picks { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .pick { padding: 9px 14px; border-radius: 999px; border: 2px solid var(--c); background: transparent; color: #fff; font-weight: 900; font-size: 16px; }
+  .pick.on { background: var(--c); color: var(--ink); }
+  .pick small { opacity: .8; }
+  .qpanel .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .qpanel .row .btn { font-size: 18px; padding: 12px 24px; }
+
+  /* Players */
+  .side { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 10px; align-content: center; }
+  .pcard {
+    position: relative; min-width: 0; padding: 10px 10px 8px; border-radius: 14px; text-align: center;
+    background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 2px solid var(--line); border-top: 6px solid var(--c);
+    transition: transform .2s, box-shadow .2s, opacity .2s;
+  }
+  .pcard.active { border-color: var(--gold); border-top-color: var(--c); transform: translateY(-3px); box-shadow: 0 0 0 3px rgba(255,212,0,.25), 0 8px 26px rgba(255,212,0,.22); }
+  .pcard.out { opacity: .45; }
+  .pname { font-weight: 900; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ptotal { font-family: var(--font-display, "Lilita One"), sans-serif; font-size: clamp(22px, 2.2vw, 30px); line-height: 1.15; color: var(--gold); }
+  .ptotal.bump { animation: bump .5s ease; }
+  .ptotal.zap { animation: zap .7s ease; }
+  @keyframes bump { 40% { transform: scale(1.25); } }
+  @keyframes zap { 20%, 60% { color: var(--red); transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+  .pspins { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; font-size: 13px; font-weight: 900; }
+  .chip { padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.12); white-space: nowrap; }
+  .chip.passed { background: #b45309; }
+  .pwham { display: flex; gap: 4px; justify-content: center; margin-top: 6px; }
+  .pwham .wm { width: 22px; height: 22px; opacity: .18; filter: grayscale(1); }
+  .pwham .wm.hit { opacity: 1; filter: none; }
+  .pwham svg { width: 100%; height: 100%; display: block; }
+  .adj { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; font-size: 12px; font-weight: 800; color: var(--muted); }
+  .adj button { width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: #fff; font-weight: 900; }
+  .adj button:hover { border-color: var(--gold); }
+  .turn-tag { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: var(--gold); color: var(--ink); font-size: 11px; font-weight: 900; padding: 2px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+  .turn-tag.out { background: var(--red); color: #fff; }
+
+  /* Overlay */
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(3,6,26,.82); backdrop-filter: blur(4px); animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { transform: scale(.9); opacity: 0; } }
+  .ocard {
+    width: 100%; max-width: 620px; max-height: calc(100vh - 32px); overflow: auto; text-align: center; padding: 28px clamp(18px, 5vw, 36px);
+    background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 3px solid var(--gold); border-radius: 22px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: pop .3s cubic-bezier(.2,1.4,.4,1);
+  }
+  .o-kicker { text-transform: uppercase; letter-spacing: 3px; font-weight: 900; color: var(--soft); font-size: 14px; }
+  .o-title { margin: 6px 0 10px; font-size: clamp(30px, 6vw, 50px); line-height: 1.05; color: var(--gold); text-shadow: 3px 3px 0 rgba(0,0,0,.35); }
+  .o-text { font-size: 18px; font-weight: 700; color: var(--soft); margin: 8px 0 16px; }
+  .o-text b { color: #fff; }
+  .o-mascot { width: 90px; height: 90px; margin: 0 auto; }
+  .prize-box { display: flex; align-items: center; gap: 16px; margin: 16px 0; padding: 14px 18px; text-align: left; background: rgba(0,0,0,.25); border: 2px dashed var(--gold); border-radius: 16px; }
+  .prize-box .icon { font-size: 44px; }
+  .prize-label { font-size: 12px; letter-spacing: 2px; color: var(--gold); font-weight: 900; }
+  .prize-name { font-weight: 900; font-size: 19px; overflow-wrap: anywhere; }
+  .standings { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 8px; }
+  .standings li { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 12px; background: rgba(0,0,0,.25); border-left: 6px solid var(--c); font-weight: 800; font-size: 18px; }
+  .standings li.win { background: linear-gradient(90deg, rgba(255,212,0,.3), rgba(0,0,0,.25)); }
+  .standings .rank { width: 34px; color: var(--gold); font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 20px; }
+  .standings .nm { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .standings .nm small { color: var(--muted); font-weight: 800; }
+  .standings .sc { font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 22px; }
+  .ocard .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .ocard .row .btn { font-size: 18px; padding: 13px 26px; }
+
+  .confetti { position: fixed; top: -20px; z-index: 30; width: 10px; height: 14px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(760deg); } }
+
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: 1fr; align-items: start; padding-top: 6px; }
+    .board-box { width: min(100%, calc((100vh - 90px) * 1.2)); }
+    .topbar { flex-wrap: wrap; }
+    .brand { flex: 1; font-size: 19px; }
+    .round-label { order: 3; flex-basis: 100%; }
+    .center .btn { font-size: 2.6cqw; }
+    .center .who { font-size: 2.8cqw; }
+    .pass-row, .center .btn.pass { font-size: 2.4cqw; }
+  }
+  @media (max-width: 600px) {
+    .choices { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .confetti, .whammy-pop { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<section id="setup">
+  <a class="home-link" href="index.html">← All games</a>
+  <div class="setup-card">
+    <div class="mascot" id="mascot" aria-hidden="true"></div>
+    <h1 class="title display"><span class="top">Press Your</span><span class="bottom grad">Luck!</span></h1>
+    <p class="sub">You're the host! Big bucks, no Whammies…</p>
+    <ul class="howto">
+      <li>Ask quick questions to earn spins: buzz in right for 3, pick the right choice for 1.</li>
+      <li>On the Big Board, hit <b>STOP!</b> (or the Space bar) to land on cash, prizes… or a Whammy.</li>
+      <li>A Whammy wipes out all your money. Four Whammies and you're out!</li>
+      <li>Don't feel lucky? Pass your spins to the leader — they have to play them.</li>
+    </ul>
+    <form id="setupForm" autocomplete="off">
+      <div id="picker"></div>
+      <div class="section-label"><span>Players</span><span class="count" id="playerCount"></span></div>
+      <div class="names" id="names"></div>
+      <button class="add-player" id="addPlayer" type="button">+ Add player</button>
+      <div class="section-label"><span>Prize</span></div>
+      <label class="text-field"><input id="prize" maxlength="60" placeholder="Ultimate bragging rights" aria-label="Prize"></label>
+      <div class="options-row">
+        <label>Questions per round:
+          <select id="qPer">
+            <option value="3">3</option>
+            <option value="4" selected>4</option>
+            <option value="5">5</option>
+          </select>
+        </label>
+      </div>
+      <button class="btn primary big" type="submit">Start Game</button>
+      <button class="btn ghost" type="button" id="resumeBtn" hidden></button>
+    </form>
+  </div>
+</section>
+
+<section id="game" hidden>
+  <header class="topbar">
+    <div class="brand display">😈 <span class="grad">Press Your Luck</span></div>
+    <div class="round-label" id="roundLabel"></div>
+    <span class="q-clock" id="qClock"></span>
+    <div class="actions">
+      <button class="btn ghost sm" id="addBtn" type="button">+ Player</button>
+      <button class="btn ghost sm" id="endBtn" type="button">End game</button>
+      <button class="btn ghost sm" id="setupBtn" type="button">Setup</button>
+    </div>
+  </header>
+  <main class="stage">
+    <div class="play">
+      <div class="board-box" id="boardBox">
+        <div class="board" id="board" role="region" aria-label="The Big Board">
+          <div class="center" id="center" aria-live="polite"></div>
+        </div>
+      </div>
+      <div class="qpanel" id="qpanel" hidden></div>
+    </div>
+    <aside class="side" id="side" aria-label="Players"></aside>
+  </main>
+</section>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="ocard" id="ocard" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="shared/gamekit.js"></script>
+<script src="themes/index.js"></script>
+<script>
+const COLORS = ["#ff5c5c", "#4f9dff", "#ffd23f", "#3ee07a", "#c084fc", "#ff9a3c"];
+const MIN_PLAYERS = 2, MAX_PLAYERS = COLORS.length;
+const BUZZ_SPINS = 3, PICK_SPINS = 1, MAX_WHAMMIES = 4;
+const LIGHT_MS = 130, CYCLE_MS = 1000;
+// The 18 squares, clockwise from the top-left corner, as [row, column] on a 5 × 6 grid.
+const PERIMETER = [[1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [5, 5], [5, 4], [5, 3], [5, 2], [5, 1], [4, 1], [3, 1], [2, 1]];
+// Each square flips between 3 options, so a board holds 54. Round 2 pays more and has nastier odds.
+const BOARDS = [
+  { cash: [500, 600, 700, 750, 800, 1000, 1250, 1500, 2000], spinCash: [500, 750, 1000, 1500], spins: 8, whammies: 6, moves: 2, bigBucks: 0, doubles: 0 },
+  { cash: [1000, 1500, 2000, 2500, 3000, 4000, 5000], spinCash: [1500, 2000, 3000, 4000, 5000], spins: 10, whammies: 9, moves: 2, bigBucks: 2, doubles: 1 },
+];
+const GAGS = ["Whammy says thanks for the cash!", "Bye-bye, bucks!", "Easy come, easy go!", "The Whammy strikes again!", "Ouch. Should've passed…", "That's a Whammy, baby!"];
+const DEFAULT_PRIZE = "Ultimate bragging rights";
+const SAVE_KEY = "press-your-luck-save-v1";
+const GAME = "pyl";
+// Questions and board prizes come from the chosen theme (its pyl section, or its Millionaire questions) or a custom game.
+
+const WHAMMY_SVG = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M27 36 Q12 16 20 3 Q29 21 41 27 Z" fill="#6b0a0a"/><path d="M73 36 Q88 16 80 3 Q71 21 59 27 Z" fill="#6b0a0a"/><circle cx="50" cy="57" r="36" fill="#e11d1d"/><ellipse cx="42" cy="44" rx="20" ry="12" fill="#ff6b5f" opacity=".45"/><ellipse cx="37" cy="51" rx="9" ry="11" fill="#fff"/><ellipse cx="63" cy="51" rx="9" ry="11" fill="#fff"/><circle cx="39" cy="53" r="4.6" fill="#111"/><circle cx="61" cy="53" r="4.6" fill="#111"/><path d="M27 39 L45 44" stroke="#111" stroke-width="4.5" stroke-linecap="round"/><path d="M73 39 L55 44" stroke="#111" stroke-width="4.5" stroke-linecap="round"/><path d="M30 68 Q50 90 70 68 Z" fill="#2a0303"/><path d="M35 69 L39 76 L43 70 L47 77 L51 70 L55 77 L59 70 L63 76 L66 69 Z" fill="#fff"/></svg>`;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pickOne = arr => arr[Math.floor(Math.random() * arr.length)];
+const color = i => COLORS[i % COLORS.length];
+const dot = i => `<span class="dot" style="background:${color(i)}"></span>`;
+const money = n => (n < 0 ? "−$" : "$") + Math.abs(n).toLocaleString();
+const spinsText = n => `${n} spin${n === 1 ? "" : "s"}`;
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// state: { players: [{name, total, earned, passed, whammies, prizes, out}], round, phase ("questions" | "board" | "over"),
+//          qPer, qi, qr: {phase, buzz, buzzRight, opts, got}, questions, content: {prizes}, look, label, prize,
+//          board: {squares: [{opts, off}], lit, landed, tick}, current, mode, last, finished }
+let state = null;
+let lightTimer = null, cycleTimer = null, cycleTick = 0;
+let shownTotals = [];
+
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (s && Array.isArray(s.players) && s.players.length && Array.isArray(s.questions) && s.content) return s;
+  } catch (e) {}
+  return null;
+}
+
+const drink = (name, i) => GameNight.event(GAME, name, { player: i == null ? "" : state.players[i]?.name });
+const cur = () => state.players[state.current];
+const spinsOf = p => p.earned + p.passed;
+const active = () => state.players.map((p, i) => i).filter(i => !state.players[i].out);
+const currentQ = () => state.questions[state.round * state.qPer + state.qi];
+
+/* ---------- Question rounds ---------- */
+function newQuestion() {
+  const q = currentQ();
+  state.qr = { phase: "ask", buzz: null, buzzRight: null, opts: shuffle([q.a, ...q.w.slice(0, 3)]), got: state.players.map(() => false) };
+}
+
+function buzz(i) {
+  if (state.phase !== "questions" || state.qr.phase !== "ask" || state.players[i]?.out) return;
+  state.qr.buzz = i;
+  state.qr.phase = "choices";
+  save();
+  renderAll();
+}
+function noBuzz() { state.qr.buzz = null; state.qr.phase = "choices"; save(); renderAll(); }
+function revealAnswer() { state.qr.phase = "reveal"; save(); renderAll(); }
+
+function giveSpins() {
+  const qr = state.qr;
+  if (qr.phase !== "reveal" || (qr.buzz != null && qr.buzzRight == null)) return;
+  if (qr.buzz != null) {
+    if (qr.buzzRight) state.players[qr.buzz].earned += BUZZ_SPINS;
+    else drink("wrong", qr.buzz);
+  }
+  qr.got.forEach((g, i) => { if (g && i !== qr.buzz && !state.players[i].out) state.players[i].earned += PICK_SPINS; });
+  state.qi++;
+  if (state.qi < state.qPer) { newQuestion(); save(); renderAll(); }
+  else startBoard();
+}
+
+/* ---------- The Big Board ---------- */
+// Round 1 gets the cheapest prizes, Round 2 the priciest (they overlap when there are fewer than 12).
+function roundPrizes(r) {
+  const pool = state.content.prizes.slice(0, 12).sort((a, b) => a[2] - b[2]);
+  return r === 0 ? pool.slice(0, 6) : pool.slice(-6);
+}
+
+// Difficulty decides how many Whammies hide on each round's board (out of 54 options).
+const WHAMMY_COUNTS = { easy: [4, 6], medium: [BOARDS[0].whammies, BOARDS[1].whammies], hard: [8, 12] };
+
+function makeBoard(r) {
+  const cfg = BOARDS[r];
+  const specials = [];
+  const whammies = WHAMMY_COUNTS[GameNight.ruleLevel(state.level)][r];
+  for (let i = 0; i < whammies; i++) specials.push({ t: "whammy" });
+  roundPrizes(r).forEach(p => specials.push({ t: "prize", e: p[0], n: p[1], v: p[2] }));
+  for (let i = 0; i < cfg.moves; i++) specials.push({ t: "move", d: i % 2 ? -2 : 2 });
+  for (let i = 0; i < cfg.bigBucks; i++) specials.push({ t: "bigbucks" });
+  for (let i = 0; i < cfg.doubles; i++) specials.push({ t: "double" });
+  const cash = [];
+  for (let i = 0; i < cfg.spins; i++) cash.push({ t: "cash", v: cfg.spinCash[i % cfg.spinCash.length], spin: true });
+  for (let k = 0; specials.length + cash.length < 54; k++) cash.push({ t: "cash", v: cfg.cash[k % cfg.cash.length] });
+  // Deal 3 options per square: never two Whammies on one square, and at most two non-cash options.
+  let squares;
+  for (let tries = 0; tries < 300; tries++) {
+    const all = shuffle([...specials, ...cash]);
+    squares = PERIMETER.map((_, i) => ({ opts: all.slice(i * 3, i * 3 + 3), off: Math.floor(Math.random() * 3) }));
+    if (squares.every(s => s.opts.filter(o => o.t === "whammy").length <= 1 && s.opts.filter(o => o.t !== "cash").length <= 2)) break;
+  }
+  return { squares, lit: Math.floor(Math.random() * 18), landed: null, tick: 0 };
+}
+
+const shownOpt = i => { const s = state.board.squares[i]; return s.opts[(cycleTick + s.off) % 3]; };
+
+function nextPlayer() {
+  const ready = state.players.map((p, i) => ({ p, i })).filter(x => !x.p.out && spinsOf(x.p) > 0);
+  if (!ready.length) return null;
+  ready.sort((a, b) => a.p.total - b.p.total || a.i - b.i);
+  return ready[0].i;
+}
+
+function startBoard() {
+  stopRun();
+  state.phase = "board";
+  state.board = makeBoard(state.round);
+  cycleTick = 0;
+  state.last = null;
+  state.current = nextPlayer();
+  if (state.current == null) { state.mode = "roundOver"; save(); renderAll(); showRoundOver(true); return; }
+  state.mode = "idle";
+  save();
+  renderAll();
+  const p = cur();
+  showOverlay(`
+    <div class="o-kicker">Round ${state.round + 1} · The Big Board</div>
+    <h2 class="display o-title">Big bucks, no Whammies!</h2>
+    <p class="o-text">Lowest score goes first: ${dot(state.current)}<b>${esc(p.name)}</b> with ${spinsText(spinsOf(p))}.<br>Press your luck, then hit <b>STOP!</b> or the Space bar. Land on a Whammy and you lose everything — ${MAX_WHAMMIES} Whammies and you're out!</p>`,
+    [["Let's play!", "primary", hideOverlay]]);
+}
+
+function pressLuck() {
+  if (state.phase !== "board" || state.mode !== "idle" || !cur() || spinsOf(cur()) === 0) return;
+  state.mode = "running";
+  state.last = null;
+  state.board.landed = null;
+  renderAll();
+  startRun();
+  $("#stopBtn")?.focus();
+}
+
+function startRun() {
+  stopRun();
+  lightTimer = setInterval(() => {
+    let j;
+    do { j = Math.floor(Math.random() * 18); } while (j === state.board.lit);
+    state.board.lit = j;
+    paintLight();
+  }, LIGHT_MS);
+  cycleTimer = setInterval(() => { cycleTick++; paintSquares(); }, CYCLE_MS);
+}
+function stopRun() { clearInterval(lightTimer); clearInterval(cycleTimer); lightTimer = cycleTimer = null; }
+
+function stop() {
+  if (state.phase !== "board" || state.mode !== "running") return;
+  stopRun();
+  state.board.tick = cycleTick;
+  const p = cur();
+  if (p.passed > 0) p.passed--; else p.earned--;
+  const whammy = land(state.board.lit, 0, "");
+  state.mode = p.out || spinsOf(p) === 0 ? "turnOver" : "idle";
+  save();
+  renderAll();
+  if (whammy) whammyPop();
+}
+
+// Apply the option showing on square i. Returns true for a Whammy.
+function land(i, depth, note) {
+  const p = cur(), opt = shownOpt(i);
+  state.board.lit = i;
+  state.board.landed = i;
+  if (opt.t === "move" && depth < 3) return land((i + opt.d + 18) % 18, depth + 1, opt.d > 0 ? "Advance two spaces…" : "Back two spaces…");
+  if (opt.t === "bigbucks" && depth < 3) {
+    let best = -1, bestV = -1;
+    state.board.squares.forEach((_, j) => { const o = shownOpt(j); if (o.t === "cash" && o.v > bestV) { best = j; bestV = o.v; } });
+    if (best >= 0) return land(best, depth + 1, "Big Bucks!");
+  }
+  if (opt.t === "whammy") {
+    const lost = p.total;
+    p.total = 0;
+    p.prizes = [];
+    p.whammies++;
+    if (p.passed > 0) { p.earned += p.passed; p.passed = 0; }
+    if (p.whammies >= MAX_WHAMMIES) { p.out = true; p.earned = 0; p.passed = 0; }
+    state.last = { kind: "whammy", big: "WHAMMY!", sub: lost > 0 ? `${p.name} loses ${money(lost)}` : pickOne(GAGS), note: p.out ? `${MAX_WHAMMIES} Whammies — ${p.name} is out!` : note };
+    drink("whammy", state.current);
+    return true;
+  }
+  if (opt.t === "prize") {
+    p.total += opt.v;
+    p.prizes.push([opt.e, opt.n]);
+    state.last = { kind: "prize", emoji: opt.e, big: opt.n, sub: `worth ${money(opt.v)}`, note };
+    if (opt.v >= 3000) drink("big", state.current);
+    return false;
+  }
+  if (opt.t === "double") {
+    p.total *= 2;
+    state.last = { kind: "cash", big: "DOUBLE YOUR $$!", sub: `${p.name} now has ${money(p.total)}`, note };
+    return false;
+  }
+  const v = opt.t === "cash" ? opt.v : 500;   // a move that keeps moving pays a consolation $500
+  p.total += v;
+  if (opt.spin) p.earned++;
+  state.last = { kind: "cash", big: money(v), sub: opt.spin ? "+ One Spin!" : "", note };
+  if (v >= 3000) drink("big", state.current);
+  return false;
+}
+
+function passTargets() {
+  const others = active().filter(i => i !== state.current);
+  if (!others.length) return [];
+  const top = Math.max(...others.map(i => state.players[i].total));
+  return others.filter(i => state.players[i].total === top);
+}
+const canPass = () => { const p = cur(); return state.mode === "idle" && p.earned > 0 && p.passed === 0 && passTargets().length > 0; };
+
+function passTo(t) {
+  if (!canPass() || !passTargets().includes(t)) return;
+  const p = cur(), n = p.earned;
+  state.players[t].passed += n;
+  p.earned = 0;
+  state.last = { kind: "pass", big: `${spinsText(n)} passed!`, sub: `${p.name} → ${state.players[t].name}`, note: "" };
+  state.current = t;
+  state.board.landed = null;
+  state.mode = "idle";
+  drink("passed", t);
+  save();
+  renderAll();
+}
+
+function nextTurn() {
+  const n = nextPlayer();
+  if (n == null) { state.mode = "roundOver"; save(); renderAll(); showRoundOver(); return; }
+  state.current = n;
+  state.mode = "idle";
+  state.last = null;
+  state.board.landed = null;
+  save();
+  renderAll();
+}
+
+/* ---------- Rounds ---------- */
+function startRound(r) {
+  stopRun();
+  if (!active().length) { showEnd(); return; }
+  state.round = r;
+  state.phase = "questions";
+  state.qi = 0;
+  state.board = null;
+  state.mode = null;
+  state.last = null;
+  newQuestion();
+  save();
+  renderAll();
+  showQuestionsIntro();
+}
+
+function showQuestionsIntro() {
+  const r = state.round;
+  showOverlay(`
+    <div class="o-kicker">Round ${r + 1} · Questions</div>
+    <h2 class="display o-title">${r ? "Bigger bucks!" : "Earn your spins!"}</h2>
+    <p class="o-text">Buzz in first with the right answer for <b>${spinsText(BUZZ_SPINS)}</b>. Everyone else picks from the choices for <b>${spinsText(PICK_SPINS)}</b>.${r ? `<br>The Round 2 board has cash up to <b>$5,000</b>, Big Bucks and Double Your $$ — and more Whammies!` : ""}</p>`,
+    [["Ask the first question", "primary", hideOverlay]]);
+}
+
+function showRoundOver(nobody) {
+  const last = state.round + 1 >= 2 || !active().length;
+  showOverlay(`
+    <div class="o-kicker">End of Round ${state.round + 1}</div>
+    <h2 class="display o-title">${nobody ? "Nobody earned a spin!" : last ? "That's the board!" : "Halfway there!"}</h2>
+    ${standingsHtml()}`,
+    [[last ? "See final results 🏆" : "On to Round 2 →", "primary", last ? showEnd : () => startRound(1)]]);
+}
+
+function standingsHtml() {
+  const ranked = state.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.total - a.total);
+  const top = ranked[0].total;
+  return `<ol class="standings">${ranked.map(p => {
+    const rank = ranked.findIndex(x => x.total === p.total) + 1;
+    const extras = [p.out ? "out" : "", p.prizes.length ? p.prizes.map(x => x[0]).join("") : ""].filter(Boolean).join(" · ");
+    return `<li style="--c:${color(p.i)}" class="${p.total === top && top > 0 ? "win" : ""}"><span class="rank">#${rank}</span><span class="nm">${esc(p.name)}${extras ? ` <small>${esc(extras)}</small>` : ""}</span><span class="sc">${money(p.total)}</span></li>`;
+  }).join("")}</ol>`;
+}
+
+function showEnd() {
+  stopRun();
+  state.phase = "over";
+  state.mode = null;
+  state.finished = true;
+  save();
+  renderAll();
+  const ranked = state.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.total - a.total);
+  const top = ranked[0].total;
+  const winners = ranked.filter(p => p.total === top);
+  const title = top === 0 ? "The Whammy wins this one!"
+    : winners.length === 1 ? `${winners[0].name} wins!`
+    : `It's a tie: ${winners.slice(0, -1).map(w => w.name).join(", ")} & ${winners.at(-1).name}!`;
+  showOverlay(`
+    <div class="o-kicker">Final results</div>
+    ${top === 0 ? `<div class="o-mascot">${WHAMMY_SVG}</div>` : ""}
+    <h2 class="display o-title">${esc(title)}</h2>
+    <div class="prize-box"><div class="icon">🏆</div><div><div class="prize-label">PRIZE</div><div class="prize-name">${esc(state.prize || DEFAULT_PRIZE)}</div></div></div>
+    ${standingsHtml()}`, [["New game", "primary", showSetup]]);
+  if (top > 0) confetti(120);
+}
+
+/* ---------- Rendering ---------- */
+// The answer clock runs while the buzzer answers and everyone else picks.
+let qClock = null, clockKey = "";
+function syncClock() {
+  const key = state.phase === "questions" && state.qr?.phase === "choices" ? `${state.round}:${state.qi}` : "";
+  if (key === clockKey) return;
+  clockKey = key;
+  qClock?.stop();
+  qClock = null;
+  $("#qClock").innerHTML = "";
+  if (!key || !state.timer) return;
+  qClock = GameNight.countdown($("#qClock"), state.timer, { onEnd: () => GameNight.toast("⏰ Time's up! Reveal the answer.", "bad") });
+}
+
+function renderAll() {
+  syncClock();
+  const ph = state.phase;
+  $("#roundLabel").textContent = ph === "over" ? "Final results"
+    : ph === "questions" ? `Round ${state.round + 1} · Question ${Math.min(state.qi + 1, state.qPer)} of ${state.qPer}`
+    : `Round ${state.round + 1} · The Big Board`;
+  const onBoard = ph === "board" || (ph === "over" && state.board);
+  $("#boardBox").hidden = !onBoard;
+  $("#qpanel").hidden = ph !== "questions";
+  if (onBoard) { buildBoard(); paintSquares(); renderCenter(); }
+  if (ph === "questions") renderQuestion();
+  renderSide();
+}
+
+function buildBoard() {
+  const board = $("#board");
+  if (board.querySelectorAll(".sq").length === 18) return;
+  PERIMETER.forEach(([r, c], i) => {
+    const d = document.createElement("div");
+    d.className = "sq";
+    d.dataset.i = i;
+    d.style.gridArea = `${r} / ${c}`;
+    board.appendChild(d);
+  });
+}
+
+function optClass(o) { return o.t === "cash" ? "cash" + (o.spin ? " spin" : "") : o.t === "prize" ? "prize" : o.t === "whammy" ? "whammy" : "special"; }
+function optHtml(o) {
+  if (o.t === "cash") return `<span class="amt">${money(o.v)}</span>${o.spin ? `<span class="plus">+ ONE SPIN</span>` : ""}`;
+  if (o.t === "prize") return `<span class="pe">${esc(o.e)}</span><span class="pn">${esc(o.n)}</span><span class="pv">${money(o.v)}</span>`;
+  if (o.t === "whammy") return `${WHAMMY_SVG}<span class="wt">WHAMMY</span>`;
+  if (o.t === "bigbucks") return `<span class="sp">BIG<br>BUCKS</span>`;
+  if (o.t === "double") return `<span class="sp">DOUBLE<br>YOUR $$</span>`;
+  return `<span class="sp">${o.d > 0 ? "ADVANCE" : "BACK"}<br>2 SPACES</span>`;
+}
+
+function paintSquares() {
+  const running = state.mode === "running";
+  document.querySelectorAll("#board .sq").forEach(d => {
+    const i = Number(d.dataset.i), o = shownOpt(i);
+    d.className = `sq ${optClass(o)}${running && i === state.board.lit ? " lit" : ""}${!running && i === state.board.landed ? " landed" : ""}`;
+    d.innerHTML = optHtml(o);
+    d.setAttribute("aria-label", o.t === "cash" ? `${money(o.v)}${o.spin ? " plus one spin" : ""}` : o.t === "prize" ? `${o.n}, ${money(o.v)}` : o.t);
+  });
+}
+function paintLight() {
+  document.querySelectorAll("#board .sq").forEach(d => d.classList.toggle("lit", Number(d.dataset.i) === state.board.lit));
+}
+
+function resultHtml(r) {
+  return `<div class="result ${r.kind}">
+    ${r.note ? `<div class="note">${esc(r.note)}</div>` : ""}
+    ${r.kind === "whammy" ? WHAMMY_SVG : r.emoji ? `<div class="r-emoji">${esc(r.emoji)}</div>` : ""}
+    <div class="big">${esc(r.big)}</div>
+    ${r.sub ? `<div class="r-sub">${esc(r.sub)}</div>` : ""}
+  </div>`;
+}
+
+function renderCenter() {
+  const c = $("#center");
+  const m = state.mode, i = state.current, p = cur();
+  let html = "";
+  if (m === "running") {
+    html = `<button class="stop" id="stopBtn" type="button" aria-label="Stop the board">STOP!</button>
+      <div class="chant">Big bucks, no Whammies…</div>
+      <div class="who">${dot(i)}<b>${esc(p.name)}</b> · ${spinsText(spinsOf(p))} left</div>`;
+  } else if (m === "idle") {
+    const must = p.passed > 0;
+    html = (state.last ? resultHtml(state.last) : "") + `
+      <div class="who">${dot(i)}<b>${esc(p.name)}</b> has ${spinsText(spinsOf(p))}${must ? ` <span class="must">(${p.passed} passed — must play)</span>` : ""}</div>
+      <div class="row"><button class="btn primary press" data-act="press" type="button">Press my luck!</button></div>
+      ${canPass() ? `<div class="pass-row"><span>…or pass ${spinsText(p.earned)} to</span>${passTargets().map(t => `<button class="btn ghost pass" data-pass="${t}" type="button" aria-label="Pass ${spinsText(p.earned)} to ${esc(state.players[t].name)}">${dot(t)}${esc(state.players[t].name)}</button>`).join("")}</div>` : ""}
+      ${state.last ? "" : `<div class="hint">Space bar = spin and STOP</div>`}`;
+  } else if (m === "turnOver") {
+    const n = nextPlayer();
+    html = (state.last ? resultHtml(state.last) : "") + `
+      <div class="who">${p.out ? `<b>${esc(p.name)}</b> is out of the game.` : `<b>${esc(p.name)}</b> is out of spins.`}</div>
+      <div class="row"><button class="btn primary" data-act="next" type="button">${n == null ? "End of the round →" : `Next up: ${esc(state.players[n].name)} →`}</button></div>`;
+  } else if (m === "roundOver") {
+    html = `<div class="who">That's the end of Round ${state.round + 1}!</div>
+      <div class="row"><button class="btn primary" data-act="scores" type="button">See the scores →</button></div>`;
+  } else {
+    html = `<div class="chant">Thanks for playing!</div>`;
+  }
+  c.innerHTML = html;
+  c.querySelector("#stopBtn")?.addEventListener("click", stop);
+  c.querySelector('[data-act="press"]')?.addEventListener("click", pressLuck);
+  c.querySelectorAll("[data-pass]").forEach(b => b.addEventListener("click", () => passTo(Number(b.dataset.pass))));
+  c.querySelector('[data-act="next"]')?.addEventListener("click", nextTurn);
+  c.querySelector('[data-act="scores"]')?.addEventListener("click", () => showRoundOver());
+}
+
+function renderQuestion() {
+  const q = currentQ(), qr = state.qr, wrap = $("#qpanel");
+  const letters = "ABCD";
+  const choices = `<div class="choices">${qr.opts.map((o, k) => `<div class="choice${qr.phase === "reveal" ? (o === q.a ? " right" : " dim") : ""}"><span class="L">${letters[k]}</span><span>${esc(o)}</span></div>`).join("")}</div>`;
+  let html = `<div class="q-kicker">Round ${state.round + 1} · Question ${state.qi + 1} of ${state.qPer}</div><div class="q-text">${esc(q.q)}</div>`;
+  if (qr.phase === "ask") {
+    html += `<div class="q-note">Who buzzed in first? A right answer earns <b>${spinsText(BUZZ_SPINS)}</b>. <span class="muted">(Or press their number.)</span></div>
+      <div class="buzzers">${active().map(i => `<button type="button" class="buzz" style="--c:${color(i)}" data-buzz="${i}"><span class="k">${i + 1}</span>${esc(state.players[i].name)}</button>`).join("")}</div>
+      <div class="row"><button type="button" class="btn ghost" data-act="nobuzz">Nobody buzzed</button></div>`;
+  } else if (qr.phase === "choices") {
+    const b = qr.buzz;
+    html += `<div class="q-note">${b != null ? `⚡ ${dot(b)}<b>${esc(state.players[b].name)}</b> buzzed in — say your answer out loud!` : "Nobody buzzed in — everyone gets a pick!"}</div>
+      ${choices}
+      <div class="q-note">${b != null ? "Everyone else" : "Everyone"}: call out A, B, C or D for <b>${spinsText(PICK_SPINS)}</b>.</div>
+      <div class="row"><button type="button" class="btn primary" data-act="reveal">Reveal the answer</button></div>`;
+  } else {
+    const b = qr.buzz;
+    const others = active().filter(i => i !== b);
+    html += choices + `<div class="tally">
+      ${b != null ? `<div class="tally-row"><span>${dot(b)}${esc(state.players[b].name)} buzzed in:</span>
+        <button type="button" class="btn ok sm${qr.buzzRight === false ? " off" : ""}" data-act="right">✓ Right · +${BUZZ_SPINS}</button>
+        <button type="button" class="btn no sm${qr.buzzRight === true ? " off" : ""}" data-act="wrong">✗ Wrong</button></div>` : ""}
+      ${others.length ? `<div class="q-note" style="margin:0">Tap ${b != null ? "everyone else" : "everyone"} who picked the right answer:</div>
+      <div class="picks">${others.map(i => `<button type="button" class="pick${qr.got[i] ? " on" : ""}" style="--c:${color(i)}" data-got="${i}" aria-pressed="${!!qr.got[i]}">${qr.got[i] ? "✓" : "+"} ${esc(state.players[i].name)} <small>+${PICK_SPINS}</small></button>`).join("")}</div>` : ""}
+    </div>
+    <div class="row"><button type="button" class="btn primary" data-act="give" ${b != null && qr.buzzRight == null ? "disabled" : ""}>${state.qi + 1 < state.qPer ? "Give out spins → next question" : "Give out spins → the Big Board!"}</button></div>`;
+  }
+  wrap.innerHTML = html;
+  wrap.querySelectorAll("[data-buzz]").forEach(b => b.addEventListener("click", () => buzz(Number(b.dataset.buzz))));
+  wrap.querySelector('[data-act="nobuzz"]')?.addEventListener("click", noBuzz);
+  wrap.querySelector('[data-act="reveal"]')?.addEventListener("click", revealAnswer);
+  wrap.querySelector('[data-act="right"]')?.addEventListener("click", () => { qr.buzzRight = true; save(); renderQuestion(); });
+  wrap.querySelector('[data-act="wrong"]')?.addEventListener("click", () => { qr.buzzRight = false; save(); renderQuestion(); });
+  wrap.querySelectorAll("[data-got]").forEach(b => b.addEventListener("click", () => { const i = Number(b.dataset.got); qr.got[i] = !qr.got[i]; save(); renderQuestion(); }));
+  wrap.querySelector('[data-act="give"]')?.addEventListener("click", giveSpins);
+}
+
+function renderSide() {
+  const wrap = $("#side");
+  wrap.innerHTML = "";
+  state.players.forEach((p, i) => {
+    const card = document.createElement("div");
+    const isActive = state.phase === "board" && i === state.current && ["idle", "running", "turnOver"].includes(state.mode);
+    card.className = "pcard" + (isActive ? " active" : "") + (p.out ? " out" : "");
+    card.style.setProperty("--c", color(i));
+    const before = shownTotals[i];
+    const anim = before === undefined || before === p.total ? "" : p.total < before ? " zap" : " bump";
+    card.innerHTML = `
+      ${p.out ? `<span class="turn-tag out">Out</span>` : isActive ? `<span class="turn-tag">Spinning</span>` : ""}
+      <div class="pname">${dot(i)}${esc(p.name)}</div>
+      <div class="ptotal${anim}">${money(p.total)}</div>
+      <div class="pspins"><span class="chip">🎟️ ${spinsText(p.earned)}</span>${p.passed ? `<span class="chip passed">↪ ${p.passed} passed</span>` : ""}${p.prizes.length ? `<span class="chip" title="${esc(p.prizes.map(x => x[1]).join(", "))}">${esc(p.prizes.map(x => x[0]).slice(0, 4).join(""))}</span>` : ""}</div>
+      <div class="pwham" title="${p.whammies} of ${MAX_WHAMMIES} Whammies">${Array.from({ length: MAX_WHAMMIES }, (_, k) => `<span class="wm${k < p.whammies ? " hit" : ""}">${WHAMMY_SVG}</span>`).join("")}</div>
+      ${state.phase === "questions" && !p.out ? `<div class="adj"><button type="button" data-d="-1" aria-label="Take a spin from ${esc(p.name)}">−</button><span>fix spins</span><button type="button" data-d="1" aria-label="Give ${esc(p.name)} a spin">+</button></div>` : ""}`;
+    card.querySelectorAll(".adj button").forEach(b => b.addEventListener("click", () => {
+      p.earned = Math.max(0, p.earned + Number(b.dataset.d));
+      save();
+      renderSide();
+    }));
+    wrap.appendChild(card);
+  });
+  shownTotals = state.players.map(p => p.total);
+  $("#addBtn").hidden = state.players.length >= MAX_PLAYERS || state.phase === "over";
+}
+
+function whammyPop() {
+  if (reduceMotion()) return;
+  const pop = document.createElement("div");
+  pop.className = "whammy-pop";
+  pop.innerHTML = `<div class="wp">${WHAMMY_SVG}<b>WHAMMY!</b></div>`;
+  $("#boardBox").appendChild(pop);
+  setTimeout(() => pop.remove(), 2000);
+}
+
+/* ---------- Overlay & confetti ---------- */
+function button(label, cls, fn) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn " + cls;
+  b.innerHTML = label;
+  b.addEventListener("click", fn);
+  return b;
+}
+function showOverlay(html, buttons) {
+  const card = $("#ocard");
+  card.innerHTML = html + `<div class="row"></div>`;
+  const row = card.querySelector(".row");
+  buttons.forEach(([label, cls, fn]) => row.appendChild(button(label, cls, fn)));
+  $("#overlay").hidden = false;
+  row.querySelector(".primary")?.focus();
+}
+function hideOverlay() { $("#overlay").hidden = true; }
+
+function confetti(count) {
+  const colors = ["#ffd400", "#ff3b30", "#4f9dff", "#3ee07a", "#ffffff", "#c084fc"];
+  for (let n = 0; n < count; n++) {
+    const d = document.createElement("div");
+    d.className = "confetti";
+    d.style.left = Math.random() * 100 + "vw";
+    d.style.background = colors[n % colors.length];
+    d.style.animationDuration = 2.5 + Math.random() * 2.5 + "s";
+    d.style.animationDelay = Math.random() * 1.2 + "s";
+    d.style.borderRadius = Math.random() < .4 ? "50%" : "2px";
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 6500);
+  }
+}
+
+/* ---------- Setup ---------- */
+function readNames() { return [...document.querySelectorAll("#names input")].map(i => i.value); }
+
+function renderNames(names, focusIdx) {
+  const wrap = $("#names");
+  wrap.innerHTML = "";
+  names.forEach((name, i) => {
+    const row = document.createElement("div");
+    row.className = "name-field";
+    row.style.setProperty("--c", color(i));
+    row.innerHTML = `<span class="num">${i + 1}</span><input maxlength="16" placeholder="Player ${i + 1}" aria-label="Player ${i + 1} name"><button type="button" class="remove" aria-label="Remove player ${i + 1}">×</button>`;
+    row.querySelector("input").value = name;
+    const rm = row.querySelector(".remove");
+    rm.hidden = names.length <= MIN_PLAYERS;
+    rm.addEventListener("click", () => { const list = readNames(); list.splice(i, 1); renderNames(list); });
+    wrap.appendChild(row);
+  });
+  $("#addPlayer").hidden = names.length >= MAX_PLAYERS;
+  $("#playerCount").textContent = `${names.length} of ${MAX_PLAYERS} max`;
+  if (focusIdx != null) wrap.querySelectorAll("input")[focusIdx]?.focus();
+}
+
+$("#addPlayer").addEventListener("click", () => {
+  const list = readNames();
+  if (list.length >= MAX_PLAYERS) return;
+  list.push("");
+  renderNames(list, list.length - 1);
+});
+
+let picker = null;
+
+function showSetup() {
+  stopRun();
+  qClock?.stop();
+  clockKey = "";
+  hideOverlay();
+  const saved = load();
+  renderNames(saved ? saved.players.map(p => p.name) : ["", "", ""]);
+  $("#prize").value = saved?.prize && saved.prize !== DEFAULT_PRIZE ? saved.prize : "";
+  $("#qPer").value = String(saved?.qPer || 4);
+  const resume = $("#resumeBtn");
+  resume.hidden = !saved || saved.finished;
+  if (saved) resume.textContent = `Continue saved game — ${saved.label || "Party Mix"} (${saved.players.map(p => p.name).join(", ")})`;
+  $("#game").hidden = true;
+  $("#setup").hidden = false;
+  if (!picker) picker = GameNight.mountPicker($("#picker"), { game: GAME });
+  else { picker.refresh(); GameNight.applyLook(GameNight.lookFor(GAME, picker.selection)); }
+  window.scrollTo(0, 0);
+}
+
+$("#setupForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const qPer = Number($("#qPer").value) || 4;
+  const startBtn = $('#setupForm button[type="submit"]');
+  startBtn.disabled = true;
+  let res;
+  try { res = await GameNight.resolve(GAME, picker.selection); }
+  catch (err) { GameNight.toast(esc(err.message), "bad"); startBtn.disabled = false; return; }
+  startBtn.disabled = false;
+  // Theme questions first, topped up from Party Mix. Prizes stay on theme when it has enough of its own.
+  const okQ = list => (list || []).filter(q => q && String(q.q || "").trim() && String(q.a || "").trim() && (q.w || []).filter(w => String(w).trim()).length >= 3);
+  const okP = list => (list || []).filter(p => p && String(p[1] || "").trim() && Number(p[2]) > 0).map(p => [p[0] || "🎁", String(p[1]).trim(), Number(p[2])]);
+  // Unseen questions at the chosen difficulty, easier ones in Round 1 and harder ones in Round 2.
+  const level = picker.level, qKey = q => q.q;
+  const questions = GameNight.choose(okQ(res.content.questions), okQ(res.fallback.questions), { game: GAME, section: "questions", level, key: qKey, need: qPer * 2 })
+    .sort((a, b) => (a.d || 2) - (b.d || 2));
+  GameNight.markSeen(GAME, "questions", questions, qKey);
+  const ownPrizes = okP(res.content.prizes);
+  const prizes = ownPrizes.length >= 6 ? shuffle(ownPrizes) : GameNight.prefer(ownPrizes, okP(res.fallback.prizes), p => p[1]);
+  if (questions.length < qPer * 2) { GameNight.toast("This game needs more questions.", "bad"); return; }
+  state = {
+    level,
+    timer: picker.timer,
+    players: readNames().map((n, i) => ({ name: n.trim() || `Player ${i + 1}`, total: 0, earned: 0, passed: 0, whammies: 0, prizes: [], out: false })),
+    round: 0,
+    phase: "questions",
+    qPer,
+    qi: 0,
+    qr: null,
+    questions,
+    content: { prizes },
+    look: res.look,
+    label: res.label,
+    prize: $("#prize").value.trim() || DEFAULT_PRIZE,
+    board: null,
+    current: null,
+    mode: null,
+    last: null,
+    finished: false,
+  };
+  newQuestion();
+  save();
+  showGame();
+  showQuestionsIntro();
+});
+
+$("#resumeBtn").addEventListener("click", () => { state = load(); if (state) showGame(); });
+
+function showGame() {
+  stopRun();
+  // A board that was mid-spin when the page closed comes back stopped, with the spin not used up.
+  if (state.mode === "running") state.mode = "idle";
+  cycleTick = state.board?.tick || 0;
+  GameNight.applyLook(state.look);
+  $("#setup").hidden = true;
+  $("#game").hidden = false;
+  window.scrollTo(0, 0);
+  shownTotals = [];
+  hideOverlay();
+  renderAll();
+  if (state.phase === "over") showEnd();
+  else if (state.mode === "roundOver") showRoundOver();
+}
+
+/* ---------- Wiring ---------- */
+$("#mascot").innerHTML = WHAMMY_SVG;
+
+$("#addBtn").addEventListener("click", () => {
+  if (state.players.length >= MAX_PLAYERS || state.phase === "over") return;
+  const name = prompt("New player's name:");
+  if (name == null) return;
+  state.players.push({ name: name.trim().slice(0, 16) || `Player ${state.players.length + 1}`, total: 0, earned: 0, passed: 0, whammies: 0, prizes: [], out: false });
+  if (state.qr) state.qr.got.push(false);
+  save();
+  renderAll();
+});
+
+$("#endBtn").addEventListener("click", () => {
+  if (state.finished || state.mode === "running") return;
+  if (!confirm("End the game now and see the final results?")) return;
+  showEnd();
+});
+$("#setupBtn").addEventListener("click", showSetup);
+
+document.addEventListener("keydown", e => {
+  if (!state || $("#game").hidden || !$("#overlay").hidden) return;
+  if (e.target.closest?.("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === " " && state.phase === "board") {
+    if (state.mode === "running") { e.preventDefault(); stop(); }
+    else if (state.mode === "idle") { e.preventDefault(); pressLuck(); }
+  } else if (/^[1-9]$/.test(e.key) && state.phase === "questions" && state.qr.phase === "ask") {
+    const i = Number(e.key) - 1;
+    if (state.players[i] && !state.players[i].out) { e.preventDefault(); buzz(i); }
+  }
+});
+
+showSetup();
+</script>
+</body>
+</html>

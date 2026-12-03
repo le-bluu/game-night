@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Feud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/gamekit.css">
+<style>
+  :root {
+    --panel: #142a7a;
+    --panel-2: #0a1748;
+    --gold: var(--accent, #ffc531);
+    --gold-deep: var(--accent-deep, #c08d00);
+    --ink: #0a1030;
+    --soft: #d2dbff;
+    --muted: #8f9cd4;
+    --line: #2d47a8;
+    --tile: var(--tile-1, #1f4fd8);
+    --tile-2: #0f2e95;
+    --t1: #ef4444;
+    --t2: #3b82f6;
+    --bad: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% -10%, var(--bg-1, #3a5ad9) 0%, var(--bg-2, #14256e) 45%, var(--bg-3, #050a24) 100%) fixed;
+    color: #fff;
+    font-family: Nunito, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  [hidden] { display: none !important; }
+  .display { font-family: var(--font-display, Anton), Impact, sans-serif; font-weight: 400; letter-spacing: 1px; text-transform: uppercase; }
+  .gold { color: var(--gold); }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .muted { color: var(--muted); font-weight: 700; }
+
+  /* Buttons */
+  .btn { border: 0; border-radius: 14px; padding: 12px 20px; font-weight: 900; transition: transform .1s, box-shadow .1s, filter .15s, opacity .15s; }
+  .btn.primary { background: var(--gold); color: var(--ink); box-shadow: 0 5px 0 var(--gold-deep); }
+  .btn.primary:not(:disabled):hover { filter: brightness(1.06); }
+  .btn.primary:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px 0 var(--gold-deep); }
+  .btn.ghost { background: rgba(255,255,255,.04); color: var(--soft); border: 2px solid #3a55b8; }
+  .btn.ghost:not(:disabled):hover { border-color: var(--gold); color: #fff; }
+  .btn.strike { background: var(--bad); color: #fff; box-shadow: 0 5px 0 #8a1414; }
+  .btn.team { color: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.35); background: var(--c); }
+  .btn:disabled { opacity: .4; }
+  .btn.big { width: 100%; font-family: var(--font-display, Anton), sans-serif; font-weight: 400; font-size: 26px; letter-spacing: 1.5px; text-transform: uppercase; padding: 12px; }
+  .btn.sm { padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+
+  /* Setup */
+  #setup { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  .setup-card {
+    width: 100%; max-width: 640px; text-align: center;
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border: 3px solid var(--gold); border-radius: 24px; padding: 26px clamp(18px, 5vw, 36px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 60px rgba(255,197,49,.12), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .logo { display: inline-block; padding: 10px 26px; border-radius: 50%; background: radial-gradient(ellipse at 50% 30%, #2f63f0, #0d2a8f 70%); border: 4px solid var(--gold); box-shadow: 0 0 0 4px #0a1748, 0 0 30px rgba(255,197,49,.35); }
+  .logo .display { display: block; line-height: .95; color: #fff; text-shadow: 0 3px 0 #0a1748; font-size: clamp(34px, 8vw, 54px); }
+  .sub { color: var(--soft); font-weight: 700; margin: 16px 0 6px; font-size: 17px; }
+  .howto { list-style: none; padding: 0; margin: 0 auto; max-width: 500px; text-align: left; color: #b8c4f2; font-size: 15px; font-weight: 600; display: grid; gap: 3px; }
+  .howto li::before { content: "★ "; color: var(--gold); }
+  .section-label { margin: 22px 2px 8px; font-weight: 900; color: var(--soft); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; text-align: left; }
+  .teams-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+  .team-field { display: flex; align-items: center; gap: 10px; background: #071036; border: 2px solid var(--line); border-radius: 14px; padding: 6px 12px 6px 8px; }
+  .team-field:focus-within { border-color: var(--c); }
+  .team-field .sw { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--c); }
+  .team-field input, .text-field input { flex: 1; width: 100%; min-width: 0; background: transparent; border: 0; color: #fff; font-size: 19px; font-weight: 800; padding: 8px 2px; outline: none; }
+  .team-field input::placeholder, .text-field input::placeholder { color: #5a6cb0; }
+  .text-field { display: block; background: #071036; border: 2px solid var(--line); border-radius: 14px; padding: 4px 14px; }
+  .text-field:focus-within { border-color: var(--gold); }
+  .options-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 24px; margin: 18px 0; color: var(--soft); font-weight: 700; }
+  .options-row select { background: #071036; color: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; font-weight: 800; }
+  .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--gold); }
+  #resumeBtn { width: 100%; margin-top: 12px; }
+
+  /* Game */
+  #game { min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: 16px; padding: 10px 16px; max-width: 1280px; width: 100%; margin: 0 auto; }
+  .brand { font-size: 24px; white-space: nowrap; color: var(--gold); }
+  .round-label { flex: 1; text-align: center; font-weight: 900; font-size: clamp(15px, 1.8vw, 20px); color: var(--soft); text-transform: uppercase; letter-spacing: 1.5px; }
+  .round-label .mult { color: var(--gold); }
+  .answer-clock { display: inline-flex; }
+  .answer-clock .gk-clock { --clock: 46px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .main { flex: 1; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.4vh, 14px); padding: 0 16px 14px; max-width: 1280px; width: 100%; margin: 0 auto; }
+
+  .scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; gap: 14px; width: 100%; max-width: 1060px; align-items: stretch; }
+  .tbox { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; border-radius: 16px; background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 3px solid #26408f; border-left: 10px solid var(--c); transition: box-shadow .2s, border-color .2s; min-width: 0; }
+  .tbox.right { flex-direction: row-reverse; border-left: 3px solid #26408f; border-right: 10px solid var(--c); }
+  .tbox.control { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,197,49,.3), 0 0 26px rgba(255,197,49,.35); }
+  .tbox.right.control { border-right-color: var(--c); }
+  .tbox.control:not(.right) { border-left-color: var(--c); }
+  .tname { font-weight: 900; font-size: clamp(16px, 1.9vw, 24px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tname small { display: block; font-size: 12px; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; }
+  .tscore { font-family: var(--font-display, Anton), sans-serif; font-size: clamp(30px, 3.6vw, 48px); color: var(--gold); line-height: 1; }
+  .bank { min-width: 130px; text-align: center; padding: 6px 18px; border-radius: 16px; background: #071036; border: 3px solid var(--gold); }
+  .bank small { display: block; font-weight: 900; color: var(--soft); text-transform: uppercase; letter-spacing: 1px; font-size: 11px; }
+  .bank b { font-family: var(--font-display, Anton), sans-serif; font-weight: 400; font-size: clamp(30px, 3.6vw, 46px); line-height: 1.05; }
+
+  .question { width: 100%; max-width: 1060px; text-align: center; padding: 10px 20px; border-radius: 14px; background: #071036; border: 2px solid var(--line); font-weight: 900; font-size: clamp(19px, 2.5vw, 30px); line-height: 1.2; }
+  .question small { display: block; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 2px; }
+
+  .board-wrap { position: relative; width: 100%; max-width: 1060px; }
+  .board { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, clamp(40px, 7.2vh, 66px)); grid-auto-flow: column; gap: clamp(6px, 1vh, 10px) 14px; padding: clamp(10px, 1.6vh, 16px); border-radius: 22px; background: linear-gradient(180deg, #0a1748, #050b2c); border: 5px solid var(--gold); box-shadow: 0 0 0 4px #0a1748, 0 0 40px rgba(255,197,49,.25), inset 0 0 30px rgba(0,0,0,.5); }
+  .slot { position: relative; border-radius: 10px; display: flex; align-items: center; justify-content: center; perspective: 600px; border: 2px solid #4f75f0; background: linear-gradient(180deg, var(--tile), var(--tile-2)); box-shadow: inset 0 2px 0 rgba(255,255,255,.25); padding: 0; color: #fff; }
+  .slot.hidden:not(:disabled):hover { filter: brightness(1.15); }
+  .slot .oval { display: grid; place-items: center; min-width: 54px; height: 72%; padding: 0 14px; border-radius: 50%; background: radial-gradient(ellipse at 50% 30%, #4a7af7, #0d2a8f); border: 2px solid #9db5ff; font-family: var(--font-display, Anton), sans-serif; font-size: clamp(18px, 2.4vh, 26px); }
+  .slot.shown { justify-content: space-between; padding: 0 0 0 16px; background: linear-gradient(180deg, #2d63f2, #163dbb); animation: flip .5s ease; }
+  .slot.shown.stolen { box-shadow: 0 0 0 3px var(--gold), inset 0 2px 0 rgba(255,255,255,.25); }
+  .slot.extra .atext { opacity: .65; }
+  .slot .atext { font-family: var(--font-display, Anton), sans-serif; font-size: clamp(17px, 2.3vw, 30px); letter-spacing: 1px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 2px 2px 0 rgba(0,0,0,.35); }
+  .slot .apts { flex: none; align-self: stretch; display: grid; place-items: center; min-width: clamp(48px, 5vw, 68px); border-left: 2px solid #4f75f0; background: #0d2a8f; border-radius: 0 8px 8px 0; font-family: var(--font-display, Anton), sans-serif; font-size: clamp(18px, 2.3vw, 30px); }
+  .slot.empty { background: #0b1a55; border-color: #1a2d78; box-shadow: none; }
+  .slot:disabled { cursor: default; opacity: 1; }
+  @keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+
+  .xflash { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 4%; pointer-events: none; }
+  .xflash span { font-family: var(--font-display, Anton), sans-serif; font-size: clamp(110px, 20vh, 200px); line-height: 1; color: #ff2d2d; -webkit-text-stroke: 6px #fff; paint-order: stroke fill; text-shadow: 0 0 40px rgba(255,0,0,.8); animation: xIn 1.1s ease forwards; }
+  @keyframes xIn { 0% { transform: scale(2.4); opacity: 0; } 18% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+  .strikes { display: flex; gap: 10px; justify-content: center; min-height: 34px; align-items: center; }
+  .strikes .x { width: 38px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-family: var(--font-display, Anton), sans-serif; font-size: 26px; color: #34478f; border: 2px solid #26408f; background: #071036; }
+  .strikes .x.on { color: #fff; background: var(--bad); border-color: #ff8a8a; box-shadow: 0 0 14px rgba(239,68,68,.6); }
+
+  .message { min-height: 28px; text-align: center; font-weight: 800; font-size: clamp(16px, 1.9vw, 22px); color: var(--soft); max-width: 1000px; }
+  .message b { color: #fff; }
+  .message .good { color: #86efac; }
+  .message .bad { color: #fca5a5; }
+  .controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; min-height: 50px; }
+  .controls .btn { font-size: 17px; padding: 11px 18px; }
+  .guess { background: #fff; color: var(--ink); border: 0; border-radius: 12px; padding: 11px 14px; font-size: 18px; font-weight: 800; width: min(380px, 80vw); }
+
+  /* Fast Money */
+  .fm { width: 100%; max-width: 1060px; display: flex; flex-direction: column; gap: 10px; }
+  .fm-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+  .fm-title { font-size: clamp(28px, 3.4vw, 44px); color: var(--gold); }
+  .fm-timer { font-family: var(--font-display, Anton), sans-serif; font-size: clamp(40px, 5vw, 64px); min-width: 110px; text-align: center; padding: 0 16px; border-radius: 14px; background: #071036; border: 3px solid var(--gold); line-height: 1.15; }
+  .fm-timer.out { color: #fca5a5; border-color: var(--bad); }
+  .fm-total { justify-self: end; text-align: right; font-weight: 900; color: var(--soft); text-transform: uppercase; letter-spacing: 1px; }
+  .fm-total b { display: block; font-family: var(--font-display, Anton), sans-serif; font-weight: 400; font-size: clamp(36px, 4.4vw, 56px); color: var(--gold); line-height: 1; letter-spacing: 0; }
+  .fm-total.win b { color: #86efac; }
+  .fm-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; padding: 12px; border-radius: 18px; background: linear-gradient(180deg, #0a1748, #050b2c); border: 4px solid var(--gold); }
+  .fm-col { font-weight: 900; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; font-size: 14px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fm-q { display: flex; align-items: center; font-weight: 800; font-size: clamp(13px, 1.4vw, 17px); color: var(--soft); line-height: 1.2; }
+  .fm-q.cur { color: #fff; }
+  .fm-cell { display: flex; align-items: center; gap: 8px; min-height: clamp(40px, 6.2vh, 54px); padding: 4px 4px 4px 12px; border-radius: 10px; background: linear-gradient(180deg, var(--tile), var(--tile-2)); border: 2px solid #4f75f0; min-width: 0; }
+  .fm-cell.cur { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(255,197,49,.35); }
+  .fm-cell.hide { background: #0b1a55; border-color: #1a2d78; color: #4c62ad; justify-content: center; letter-spacing: 4px; }
+  .fm-cell .raw { flex: 1; min-width: 0; font-weight: 800; font-size: clamp(14px, 1.5vw, 18px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; }
+  .fm-cell .raw.pass { color: var(--muted); font-style: italic; text-transform: none; }
+  .fm-cell select { max-width: 46%; min-width: 0; background: #071036; color: #fff; border: 1px solid #4f75f0; border-radius: 8px; padding: 4px; font-weight: 800; font-size: 13px; }
+  .fm-cell .pts { flex: none; min-width: 46px; text-align: center; padding: 6px 4px; border-radius: 8px; background: #0d2a8f; font-family: var(--font-display, Anton), sans-serif; font-size: clamp(18px, 2vw, 26px); }
+  .fm-cell .pts.zero { color: #fca5a5; }
+  .fm-cell input { flex: 1; min-width: 0; border: 0; border-radius: 8px; padding: 8px 10px; font-size: 17px; font-weight: 800; color: var(--ink); }
+  .fm-cell.flip { animation: flip .5s ease; }
+
+  /* Overlay */
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(3,6,24,.84); backdrop-filter: blur(4px); animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { transform: scale(.92); opacity: 0; } }
+  .ocard { width: 100%; max-width: 600px; max-height: calc(100vh - 32px); overflow: auto; text-align: center; padding: 26px clamp(18px, 5vw, 36px); background: linear-gradient(180deg, #1d3aa8, #0a1748); border: 3px solid var(--gold); border-radius: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: pop .3s cubic-bezier(.2,1.4,.4,1); }
+  .o-kicker { text-transform: uppercase; letter-spacing: 3px; font-weight: 900; color: var(--soft); font-size: 14px; }
+  .o-title { margin: 6px 0 10px; font-size: clamp(30px, 6vw, 50px); line-height: 1.05; color: var(--gold); }
+  .o-text { font-size: 18px; font-weight: 700; color: var(--soft); margin: 8px 0 14px; }
+  .o-text b { color: #fff; }
+  .o-fields { display: grid; gap: 10px; margin: 6px 0 16px; text-align: left; }
+  .prize { display: flex; align-items: center; gap: 16px; margin: 16px 0; padding: 14px 18px; text-align: left; background: #071036; border: 2px dashed var(--gold); border-radius: 16px; }
+  .prize .icon { font-size: 44px; }
+  .prize-label { font-size: 12px; letter-spacing: 2px; color: var(--gold); font-weight: 900; }
+  .prize-name { font-weight: 900; font-size: 19px; overflow-wrap: anywhere; }
+  .standings { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 8px; }
+  .standings li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 12px; background: #071036; border-left: 8px solid var(--c); font-weight: 900; font-size: 20px; }
+  .standings li.win { background: linear-gradient(90deg, rgba(255,197,49,.3), #071036); }
+  .standings .nm { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .standings .sc { font-family: var(--font-display, Anton), sans-serif; font-weight: 400; font-size: 26px; color: var(--gold); }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .row .btn { font-size: 18px; padding: 13px 26px; }
+
+  .confetti { position: fixed; top: -20px; z-index: 30; width: 10px; height: 14px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(760deg); } }
+
+  @media (max-width: 800px) {
+    .topbar { flex-wrap: wrap; }
+    .brand { flex: 1; font-size: 19px; }
+    .round-label { order: 3; flex-basis: 100%; }
+    .scoreboard { grid-template-columns: 1fr 1fr; }
+    .bank { grid-column: 1 / -1; order: -1; }
+    .tbox.right { flex-direction: row; border-right: 3px solid #26408f; border-left: 10px solid var(--c); }
+    .board { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; grid-auto-rows: 46px; }
+    .slot.empty { display: none; }
+    .fm-head { grid-template-columns: minmax(0, 1fr) auto; }
+    .fm-title { font-size: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fm-total { grid-column: 1 / -1; justify-self: center; text-align: center; }
+    .fm-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .fm-q { grid-column: 1 / -1; }
+    .fm-col.q { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .confetti { display: none; }
+  }
+  /* Link back to the Game Night menu */
+  #setup { position: relative; padding-top: 64px; }
+  .home-link { position: absolute; top: 14px; left: 16px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.25); color: #fff; font-weight: 800; font-size: 14px; text-decoration: none; }
+  .home-link:hover { background: rgba(0,0,0,.55); border-color: rgba(255,255,255,.5); }
+</style>
+</head>
+<body>
+
+<section id="setup">
+  <a class="home-link" href="index.html">← All games</a>
+  <div class="setup-card">
+    <div class="logo"><span class="display">Family<br>Feud</span></div>
+    <p class="sub">You're the host! Two teams battle over the survey board.</p>
+    <ul class="howto">
+      <li>Face-off: one player from each team guesses. Then pick who plays.</li>
+      <li>Type each guess — matching answers flip over. Misses are strikes.</li>
+      <li>Three strikes and the other team gets one guess to steal the points!</li>
+      <li>Rounds 3+ are worth double and triple. The winner plays Fast Money.</li>
+    </ul>
+    <form id="setupForm" autocomplete="off">
+      <div id="picker"></div>
+      <div class="section-label">Teams</div>
+      <div class="teams-in">
+        <label class="team-field" style="--c:var(--t1)"><span class="sw"></span><input id="team1" maxlength="18" placeholder="Team 1" aria-label="Team 1 name"></label>
+        <label class="team-field" style="--c:var(--t2)"><span class="sw"></span><input id="team2" maxlength="18" placeholder="Team 2" aria-label="Team 2 name"></label>
+      </div>
+      <div class="section-label">Prize</div>
+      <label class="text-field"><input id="prize" maxlength="60" placeholder="Ultimate bragging rights" aria-label="Prize"></label>
+      <div class="options-row">
+        <label>Rounds:
+          <select id="rounds">
+            <option value="3">3</option>
+            <option value="4" selected>4</option>
+            <option value="5">5</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="fmOn" checked> Fast Money at the end</label>
+      </div>
+      <button class="btn primary big" type="submit">Start Game</button>
+      <button class="btn ghost" type="button" id="resumeBtn" hidden></button>
+    </form>
+  </div>
+</section>
+
+<section id="game" hidden>
+  <header class="topbar">
+    <div class="brand display">Family Feud</div>
+    <div class="round-label" id="roundLabel"></div>
+    <span class="answer-clock" id="answerClock"></span>
+    <div class="actions">
+      <button class="btn ghost sm" id="cheatBtn" type="button" title="Opens the answers in a separate window — only share the game window!">Host answers</button>
+      <button class="btn ghost sm" id="endBtn" type="button">End game</button>
+      <button class="btn ghost sm" id="setupBtn" type="button">Setup</button>
+    </div>
+  </header>
+  <main class="main">
+    <div class="scoreboard" id="scoreboard"></div>
+    <div id="roundView">
+      <div class="question" id="question"></div>
+    </div>
+    <div class="board-wrap" id="boardWrap">
+      <div class="board" id="board"></div>
+      <div class="xflash" id="xflash"></div>
+    </div>
+    <div class="strikes" id="strikes"></div>
+    <div class="fm" id="fm" hidden></div>
+    <div class="message" id="message" role="status"></div>
+    <div class="controls" id="controls"></div>
+  </main>
+</section>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="ocard" id="ocard" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="shared/gamekit.js"></script>
+<script src="themes/index.js"></script>
+<script>
+// Survey answers are made-up "best guesses" with points out of 100. `alt` lists other ways
+// people might say the same answer so typed guesses still match.
+// Surveys and Fast Money come from the chosen theme (themes/<id>.js → feud), topped up
+// from Party Mix. They are set when a game starts (and on resume) from state.content.
+let SURVEYS = [], FAST_MONEY = [];
+const GAME = "feud";
+
+const MULTIPLIERS = [1, 1, 2, 3, 3];
+const TEAM_COLORS = ["var(--t1)", "var(--t2)"];
+const STRIKES_OUT = 3;
+const FM_GOAL = 200;
+const FM_SECONDS = [20, 25];
+// Fast Money's clock is part of the rules, so it follows the difficulty.
+const fmSeconds = () => ({ easy: [25, 30], medium: FM_SECONDS, hard: [15, 20] })[GameNight.ruleLevel(state?.level)] || FM_SECONDS;
+const DEFAULT_PRIZE = "Ultimate bragging rights";
+const SAVE_KEY = "family-feud-save-v1";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- Answer matching ---------- */
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’]/g, "")
+  .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim().replace(/^(a|an|the|my|your|some) /, "");
+const singular = w => w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w;
+const canon = s => norm(s).split(" ").map(singular).join(" ");
+
+function lev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+
+// Exact or whole-word matches win; otherwise allow a small typo on longer answers.
+function findMatch(guess, answers) {
+  const g = canon(guess);
+  if (!g) return -1;
+  const aliases = answers.map(([t, , alt]) => [t, ...alt].map(canon));
+  let k = aliases.findIndex(list => list.some(a => g === a || (" " + g + " ").includes(" " + a + " ")));
+  if (k >= 0) return k;
+  let best = -1, bestD = Infinity;
+  aliases.forEach((list, i) => list.forEach(a => {
+    if (a.length < 5) return;
+    const d = lev(g, a);
+    if (d <= (a.length >= 8 ? 2 : 1) && d < bestD) { best = i; bestD = d; }
+  }));
+  return best;
+}
+
+/* ---------- State ---------- */
+// state: { teams: [{name, score}], rounds, roundIdx, order, round, fmOn, fm, prize, finished }
+// round: { revealed: [bool], stolen, strikes, phase: faceoff|play|steal|won, control, bank, winner, msg }
+let state = null;
+let busy = false;
+let fmTimer = null;
+
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (s && Array.isArray(s.teams) && s.teams.length === 2 && Array.isArray(s.order) && s.content && Array.isArray(s.content.surveys)) return s;
+  } catch (e) {}
+  return null;
+}
+
+const survey = () => SURVEYS[state.order[state.roundIdx]];
+const drink = (name, team) => GameNight.event(GAME, name, { player: state.teams[team]?.name });
+const mult = () => MULTIPLIERS[Math.min(state.roundIdx, MULTIPLIERS.length - 1)];
+const R = () => state.round;
+const teamName = i => esc(state.teams[i].name);
+const teamTag = i => `<b style="color:${i === 0 ? "#fca5a5" : "#93c5fd"}">${teamName(i)}</b>`;
+const allRevealed = () => R().revealed.every(Boolean);
+function setMsg(html) { R().msg = html; }
+
+function newRound() {
+  state.round = { revealed: survey().a.map(() => false), stolen: null, strikes: 0, phase: "faceoff", control: null, bank: 0, winner: null, msg: "" };
+  setMsg(`<b>Face-off!</b> One player from each team — first to buzz gives an answer. Type it below.`);
+}
+
+/* ---------- Round play ---------- */
+function checkGuess() {
+  const input = $("#guessInput");
+  const text = input?.value.trim();
+  if (!text || busy) return;
+  input.value = "";
+  const k = findMatch(text, survey().a);
+  if (k >= 0 && R().revealed[k]) {
+    setMsg(`“${esc(text)}” — <b>${esc(survey().a[k][0])}</b> is already on the board! Count it as a strike?`);
+    $("#message").innerHTML = R().msg;
+    renderControls();
+    return;
+  }
+  if (k >= 0) hit(k, text); else miss(text);
+}
+
+async function hit(k, said) {
+  const r = R(), ans = survey().a[k];
+  if (!["faceoff", "play", "steal"].includes(r.phase)) return;
+  r.revealed[k] = true;
+  r.bank += ans[1] * mult();
+  const top = k === 0 ? " That's the <b class='gold'>#1 answer!</b>" : "";
+  const heard = said ? `“${esc(said)}”… ` : "";
+  if (r.phase === "steal") {
+    r.stolen = k;
+    drink("stolen", r.control);
+    winRound(1 - r.control, `${heard}<span class="good">Survey says: ${esc(ans[0])}!</span> Stolen! <b>${r.bank}</b> points go to ${teamTag(1 - r.control)}!`);
+  } else if (r.phase === "play" && allRevealed()) {
+    drink("clear", 1 - r.control);
+    winRound(r.control, `${heard}<span class="good">${esc(ans[0])}!</span> Board cleared! <b>${r.bank}</b> points to ${teamTag(r.control)}!`);
+  } else if (r.phase === "faceoff") {
+    setMsg(`${heard}<span class="good">Survey says: ${esc(ans[0])}!</span>${top} Which team plays?`);
+  } else {
+    setMsg(`${heard}<span class="good">Survey says: ${esc(ans[0])}!</span>${top} Keep going, ${teamTag(r.control)}!`);
+  }
+  save();
+  renderAll(k);
+}
+
+function miss(said) {
+  const r = R();
+  const heard = said ? `“${esc(said)}”… ` : "";
+  if (r.phase === "faceoff") {
+    flashX(1);
+    r.faceMisses = (r.faceMisses || 0) + 1;
+    setMsg(`${heard}<span class="bad">Not on the board!</span> The other player can answer — or pick who plays.`);
+  } else if (r.phase === "play") {
+    r.strikes++;
+    drink("strike", r.control);
+    flashX(r.strikes);
+    if (r.strikes >= STRIKES_OUT) {
+      r.phase = "steal";
+      setMsg(`${heard}<span class="bad">Strike three!</span> ${teamTag(1 - r.control)}, talk it over — you get <b>one guess</b> to steal <b>${r.bank}</b> points!`);
+    } else {
+      setMsg(`${heard}<span class="bad">Strike ${r.strikes}!</span> ${teamTag(r.control)}, keep going.`);
+    }
+  } else if (r.phase === "steal") {
+    flashX(1);
+    winRound(r.control, `${heard}<span class="bad">No steal!</span> The <b>${r.bank}</b> points stay with ${teamTag(r.control)}.`);
+    return;
+  } else return;
+  save();
+  renderAll();
+}
+
+function giveControl(team) {
+  const r = R();
+  if (busy || r.phase !== "faceoff") return;
+  r.control = team;
+  if (allRevealed()) { winRound(team, `Round goes to ${teamTag(team)}!`); return; }
+  r.phase = "play";
+  setMsg(`${teamTag(team)}, you have control! Go down the line — three strikes and the other team can steal.`);
+  save();
+  renderAll();
+}
+
+function winRound(team, html) {
+  const r = R();
+  state.teams[team].score += r.bank;
+  r.winner = team;
+  r.phase = "won";
+  setMsg(html);
+  save();
+  renderAll(r.stolen);
+}
+
+async function revealRest() {
+  const r = R();
+  if (busy || r.phase !== "won") return;
+  const hidden = r.revealed.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+  r.extra = (r.extra || []).concat(hidden);
+  busy = true;
+  for (const i of hidden) {
+    r.revealed[i] = true;
+    renderBoard(i);
+    if (!reduceMotion()) await sleep(260);
+  }
+  busy = false;
+  save();
+  renderAll();
+}
+
+function nextRound() {
+  if (busy) return;
+  if (state.roundIdx + 1 >= state.rounds) { state.fmOn ? startFastMoney() : showEnd(); return; }
+  state.roundIdx++;
+  newRound();
+  save();
+  renderAll();
+}
+
+function manualReveal(k) {
+  const r = R();
+  if (busy || r.revealed[k]) return;
+  if (r.phase === "won") { r.revealed[k] = true; r.extra = (r.extra || []).concat(k); save(); renderAll(k); return; }
+  hit(k, "");
+}
+
+function flashX(n) {
+  const el = $("#xflash");
+  el.innerHTML = Array.from({ length: n }, () => "<span>✕</span>").join("");
+  clearTimeout(flashX.t);
+  flashX.t = setTimeout(() => { el.innerHTML = ""; }, 1150);
+}
+
+/* ---------- Rendering ---------- */
+// The answer clock restarts for every new guess: each face-off answer, each guess in play, and the steal.
+let answerClock = null, clockKey = "";
+function syncClock() {
+  const r = state.fm ? null : R();
+  const timed = r && ["faceoff", "play", "steal"].includes(r.phase);
+  const key = timed ? `${state.roundIdx}:${r.phase}:${r.strikes}:${r.faceMisses || 0}:${r.revealed.filter(Boolean).length}` : "";
+  if (key === clockKey) return;
+  clockKey = key;
+  answerClock?.stop();
+  answerClock = null;
+  $("#answerClock").innerHTML = "";
+  if (!key || !state.timer) return;
+  answerClock = GameNight.countdown($("#answerClock"), state.timer, {
+    onEnd: () => {
+      const cur = R();
+      if (!cur || !["faceoff", "play", "steal"].includes(cur.phase)) return;
+      setMsg(`<span class="bad">⏰ Time's up!</span> ${cur.phase === "faceoff" ? "Let the other player answer." : cur.phase === "steal" ? "No answer means the steal fails." : "No answer? That's a strike."}`);
+      $("#message").innerHTML = cur.msg;
+    },
+  });
+}
+
+function renderAll(flipIndex) {
+  syncClock();
+  const inFm = !!state.fm;
+  $("#roundLabel").innerHTML = inFm ? `Fast Money` : `Round ${state.roundIdx + 1} of ${state.rounds}${mult() > 1 ? ` · <span class="mult">${mult() === 2 ? "Double" : "Triple"} points</span>` : ""}`;
+  renderScoreboard();
+  $("#roundView").hidden = inFm;
+  $("#boardWrap").hidden = inFm;
+  $("#strikes").hidden = inFm;
+  $("#fm").hidden = !inFm;
+  if (inFm) { renderFastMoney(); return; }
+  $("#question").innerHTML = `<small>We surveyed 100 people…</small>${esc(survey().q)}`;
+  renderBoard(flipIndex);
+  renderStrikes();
+  $("#message").innerHTML = R().msg || "";
+  renderControls();
+}
+
+function renderScoreboard() {
+  const r = state.fm ? null : R();
+  const box = (i, right) => `
+    <div class="tbox${right ? " right" : ""}${r && (r.control === i && r.phase !== "won") ? " control" : ""}" style="--c:${TEAM_COLORS[i]}">
+      <div class="tname">${r && r.control === i && r.phase !== "won" ? `<small>${r.phase === "steal" ? "Waiting…" : "In control"}</small>` : r && r.phase === "steal" && r.control === 1 - i ? `<small>Stealing!</small>` : ""}${teamName(i)}</div>
+      <div class="tscore">${state.teams[i].score}</div>
+    </div>`;
+  const bank = state.fm
+    ? `<div class="bank"><small>Fast Money</small><b class="gold">${FM_GOAL}</b></div>`
+    : `<div class="bank"><small>Round points${mult() > 1 ? ` ×${mult()}` : ""}</small><b>${r.bank}</b></div>`;
+  $("#scoreboard").innerHTML = box(0, false) + bank + box(1, true);
+}
+
+function renderBoard(flipIndex) {
+  const r = R(), answers = survey().a;
+  const board = $("#board");
+  board.innerHTML = "";
+  for (let i = 0; i < 8; i++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    if (i >= answers.length) { b.className = "slot empty"; b.disabled = true; board.appendChild(b); continue; }
+    if (r.revealed[i]) {
+      const [text, pts] = answers[i];
+      const extra = (r.extra || []).includes(i);
+      b.className = "slot shown" + (extra ? " extra" : "") + (r.stolen === i ? " stolen" : "");
+      if (i !== flipIndex) b.style.animation = "none";
+      b.innerHTML = `<span class="atext">${esc(text)}</span><span class="apts">${pts}</span>`;
+      b.disabled = true;
+      b.setAttribute("aria-label", `Answer ${i + 1}: ${text}, ${pts} points`);
+    } else {
+      b.className = "slot hidden";
+      b.innerHTML = `<span class="oval">${i + 1}</span>`;
+      b.title = "Click to reveal this answer";
+      b.setAttribute("aria-label", `Answer ${i + 1}, hidden. Click to reveal.`);
+      b.addEventListener("click", () => manualReveal(i));
+    }
+    board.appendChild(b);
+  }
+}
+
+function renderStrikes() {
+  const r = R();
+  const show = r.phase === "play" || r.phase === "steal" || (r.phase === "won" && r.strikes > 0);
+  $("#strikes").innerHTML = show ? Array.from({ length: STRIKES_OUT }, (_, i) => `<span class="x${i < r.strikes ? " on" : ""}">✕</span>`).join("") : "";
+}
+
+function button(label, cls, fn, opts = {}) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn " + cls;
+  b.innerHTML = label;
+  b.disabled = !!opts.disabled;
+  if (opts.color) b.style.setProperty("--c", opts.color);
+  b.addEventListener("click", fn);
+  return b;
+}
+
+function guessBox(placeholder) {
+  const input = document.createElement("input");
+  input.className = "guess";
+  input.id = "guessInput";
+  input.placeholder = placeholder;
+  input.autocomplete = "off";
+  input.setAttribute("aria-label", "Type the player's answer");
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); checkGuess(); } });
+  return input;
+}
+
+function renderControls() {
+  const r = R(), wrap = $("#controls");
+  const hadFocus = document.activeElement?.id === "guessInput";
+  wrap.innerHTML = "";
+  if (r.phase === "faceoff") {
+    wrap.append(guessBox("Type the face-off answer…"), button("Check", "primary", checkGuess), button("✕ Not on board", "strike", () => miss("")),
+      button(`▶ ${teamName(0)} plays`, "team", () => giveControl(0), { color: TEAM_COLORS[0] }),
+      button(`▶ ${teamName(1)} plays`, "team", () => giveControl(1), { color: TEAM_COLORS[1] }));
+  } else if (r.phase === "play") {
+    wrap.append(guessBox("Type their answer…"), button("Check", "primary", checkGuess), button("✕ Strike", "strike", () => miss("")));
+  } else if (r.phase === "steal") {
+    wrap.append(guessBox("Type the steal answer…"), button("Check", "primary", checkGuess), button("✕ Steal failed", "strike", () => miss("")));
+  } else if (r.phase === "won") {
+    const last = state.roundIdx + 1 >= state.rounds;
+    const nextLabel = last ? (state.fmOn ? "On to Fast Money →" : "See final results 🏆") : "Next round →";
+    wrap.append(button("Reveal the rest", "ghost", revealRest, { disabled: allRevealed() }), button(nextLabel, "primary", nextRound));
+  }
+  if (hadFocus || ["faceoff", "play", "steal"].includes(r.phase)) $("#guessInput")?.focus();
+}
+
+/* ---------- Fast Money ---------- */
+function fmLeader() {
+  const [a, b] = state.teams.map(t => t.score);
+  return a === b ? null : a > b ? 0 : 1;
+}
+
+function startFastMoney() {
+  const leader = fmLeader();
+  const pickTeam = leader === null
+    ? `<p class="o-text">It's a tie! Which team plays Fast Money?</p><div class="row" style="margin-bottom:14px">
+        <button type="button" class="btn team" style="--c:${TEAM_COLORS[0]}" data-team="0">${teamName(0)}</button>
+        <button type="button" class="btn team" style="--c:${TEAM_COLORS[1]}" data-team="1">${teamName(1)}</button></div>`
+    : "";
+  let team = leader ?? 0;
+  showOverlay(`
+    <div class="o-kicker">Final round</div>
+    <h2 class="o-title display">Fast Money!</h2>
+    <p class="o-text" id="fmWho">${leader === null ? "" : `${teamTag(team)}, you won the game — time for Fast Money!`}</p>
+    ${pickTeam}
+    <p class="o-text">Pick two players. Player 1 gets <b>${fmSeconds()[0]} seconds</b> for 5 questions, Player 2 gets <b>${fmSeconds()[1]}</b>. Together, score <b class="gold">${FM_GOAL} points</b> to win!</p>
+    <div class="o-fields">
+      <label class="text-field"><input id="fmP1" maxlength="16" placeholder="Player 1's name"></label>
+      <label class="text-field"><input id="fmP2" maxlength="16" placeholder="Player 2's name"></label>
+    </div>`,
+    [["Start Fast Money", "primary", () => {
+      const names = [$("#fmP1").value.trim() || "Player 1", $("#fmP2").value.trim() || "Player 2"];
+      const qs = FAST_MONEY.map((_, i) => i).slice(0, 5); // theme questions come first
+      state.fm = { team, names, qs, ans: [0, 1].map(() => qs.map(() => ({ raw: null, match: -1 }))), stage: "p1", cur: 0, shown: [false, false], timeLeft: fmSeconds()[0] };
+      save();
+      hideOverlay();
+      renderAll();
+    }]]);
+  document.querySelectorAll("#ocard [data-team]").forEach(b => b.addEventListener("click", () => {
+    team = Number(b.dataset.team);
+    $("#fmWho").innerHTML = `${teamTag(team)}, you're playing Fast Money!`;
+  }));
+}
+
+const fmPlayer = () => state.fm.stage.startsWith("p1") ? 0 : 1;
+const fmPoints = (p, i) => { const a = state.fm.ans[p][i]; return a.match >= 0 ? FAST_MONEY[state.fm.qs[i]].a[a.match][1] : 0; };
+const fmTotal = () => [0, 1].reduce((sum, p) => sum + (state.fm.shown[p] ? state.fm.qs.reduce((s, _, i) => s + fmPoints(p, i), 0) : 0), 0);
+
+function renderFastMoney(flipPlayer) {
+  const fm = state.fm, wrap = $("#fm");
+  const entering = fm.stage === "p1" || fm.stage === "p2";
+  const p = fmPlayer();
+  const total = fmTotal();
+  let html = `
+    <div class="fm-head">
+      <div class="fm-title display">${teamName(fm.team)}</div>
+      <div class="fm-timer${entering && fm.timeLeft <= 0 ? " out" : ""}" id="fmTimer">${entering ? (fm.timeLeft > 0 ? fm.timeLeft : "0") : "—"}</div>
+      <div class="fm-total${total >= FM_GOAL ? " win" : ""}">Total<b>${total}</b></div>
+    </div>
+    <div class="fm-grid">
+      <div class="fm-col q">Question</div><div class="fm-col">${esc(fm.names[0])}</div><div class="fm-col">${esc(fm.names[1])}</div>`;
+  fm.qs.forEach((qi, i) => {
+    const cur = entering && i === fm.cur;
+    html += `<div class="fm-q${cur ? " cur" : ""}">${i + 1}. ${esc(FAST_MONEY[qi].q)}</div>`;
+    [0, 1].forEach(pp => {
+      const a = fm.ans[pp][i];
+      if (entering && pp === p && i === fm.cur) {
+        html += `<div class="fm-cell cur"><input id="fmInput" placeholder="Type the answer…" autocomplete="off" aria-label="Answer to question ${i + 1}"></div>`;
+      } else if (pp === 0 && fm.stage === "p2") {
+        html += `<div class="fm-cell hide">● ● ●</div>`;
+      } else if (a.raw === null) {
+        html += `<div class="fm-cell${pp === p && entering ? "" : " hide"}"></div>`;
+      } else if (!fm.shown[pp]) {
+        html += `<div class="fm-cell"><span class="raw${a.raw ? "" : " pass"}">${a.raw ? esc(a.raw) : "passed"}</span></div>`;
+      } else {
+        const opts = `<option value="-1">No match</option>` + FAST_MONEY[qi].a.map(([t, pts], k) => `<option value="${k}"${k === a.match ? " selected" : ""}>${esc(t)} (${pts})</option>`).join("");
+        const pts = fmPoints(pp, i);
+        html += `<div class="fm-cell${flipPlayer === pp ? " flip" : ""}" style="${flipPlayer === pp ? `animation-delay:${i * .25}s` : ""}">
+          <span class="raw${a.raw ? "" : " pass"}" title="${esc(a.raw || "")}">${a.raw ? esc(a.raw) : "passed"}</span>
+          <select data-p="${pp}" data-i="${i}" aria-label="Which survey answer this matches">${opts}</select>
+          <span class="pts${pts ? "" : " zero"}">${pts}</span></div>`;
+      }
+    });
+  });
+  html += `</div>`;
+  wrap.innerHTML = html;
+
+  wrap.querySelectorAll("select").forEach(s => s.addEventListener("change", () => {
+    fm.ans[Number(s.dataset.p)][Number(s.dataset.i)].match = Number(s.value);
+    save();
+    renderFastMoney();
+  }));
+  const input = $("#fmInput");
+  if (input) {
+    input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); fmSubmit(); } });
+    input.focus();
+  }
+
+  const name = esc(fm.names[p]);
+  const ctr = $("#controls");
+  ctr.innerHTML = "";
+  if (entering) {
+    $("#message").innerHTML = fm.stage === "p2" && fm.dupe
+      ? `<span class="bad">Duplicate answer!</span> ${name}, try again.`
+      : `<b>${name}</b>, ${fm.timerStarted ? "go go go!" : `you'll have ${fmSeconds()[p]} seconds.`} Type each answer and press Enter.`;
+    ctr.append(
+      button(fm.timerStarted ? "Restart clock" : "Start the clock ⏱", fm.timerStarted ? "ghost" : "primary", startFmTimer),
+      button("Pass", "ghost", fmPass),
+      button("Done →", "ghost", fmDone));
+  } else if (fm.stage === "p1reveal" || fm.stage === "p2reveal") {
+    const revealed = fm.shown[p];
+    $("#message").innerHTML = revealed
+      ? `Survey says… <b>${total}</b> points${p === 1 ? (total >= FM_GOAL ? ` — <span class="good">they did it!</span>` : ` — <span class="bad">not quite ${FM_GOAL}.</span>`) : ""} <span class="muted">(Change a match with the menus if needed.)</span>`
+      : `Time to see what the survey says for <b>${name}</b>!`;
+    if (!revealed) ctr.append(button(`Reveal ${name}'s answers`, "primary", fmReveal));
+    else if (p === 0) ctr.append(button(`${esc(fm.names[1])}'s turn →`, "primary", () => { fm.stage = "p2"; fm.cur = 0; fm.timeLeft = fmSeconds()[1]; fm.timerStarted = false; fm.dupe = false; save(); renderAll(); }));
+    else ctr.append(button("See final results 🏆", "primary", fmFinish));
+  }
+}
+
+function startFmTimer() {
+  const fm = state.fm;
+  clearInterval(fmTimer);
+  fm.timeLeft = fmSeconds()[fmPlayer()];
+  fm.timerStarted = true;
+  renderFastMoney();
+  fmTimer = setInterval(() => {
+    fm.timeLeft--;
+    const t = $("#fmTimer");
+    if (t) { t.textContent = Math.max(0, fm.timeLeft); t.classList.toggle("out", fm.timeLeft <= 0); }
+    if (fm.timeLeft <= 0) { clearInterval(fmTimer); const m = $("#message"); if (m) m.innerHTML = `<span class="bad">Time's up!</span> Finish typing what they said, then click Done.`; }
+  }, 1000);
+}
+
+function fmNextOpen(from) {
+  const list = state.fm.ans[fmPlayer()];
+  for (let s = 1; s <= list.length; s++) {
+    const i = (from + s) % list.length;
+    if (list[i].raw === null || list[i].raw === "") return i;
+  }
+  return -1;
+}
+
+// Saves the typed answer for the current question. Returns false if Player 2 repeated
+// Player 1's answer (they have to try again).
+function recordAnswer(text) {
+  const fm = state.fm, p = fmPlayer();
+  const match = findMatch(text, FAST_MONEY[fm.qs[fm.cur]].a);
+  if (p === 1 && match >= 0 && match === fm.ans[0][fm.cur].match) {
+    fm.dupe = true;
+    GameNight.event(GAME, "fm-dupe", { player: fm.names[1] });
+    renderFastMoney();
+    return false;
+  }
+  fm.dupe = false;
+  fm.ans[p][fm.cur] = { raw: text, match };
+  return true;
+}
+
+function fmSubmit() {
+  const fm = state.fm, input = $("#fmInput");
+  const text = input.value.trim();
+  if (!text) { input.focus(); return; }
+  if (!recordAnswer(text)) return;
+  const next = fmNextOpen(fm.cur);
+  if (next === -1) { finishEntry(); return; }
+  fm.cur = next;
+  save();
+  renderFastMoney();
+}
+
+function fmPass() {
+  const fm = state.fm, p = fmPlayer();
+  if (fm.ans[p][fm.cur].raw === null) fm.ans[p][fm.cur] = { raw: "", match: -1 };
+  fm.dupe = false;
+  const next = fmNextOpen(fm.cur);
+  if (next !== -1) fm.cur = next;
+  save();
+  renderFastMoney();
+}
+
+function fmDone() {
+  const text = $("#fmInput")?.value.trim();
+  if (text && !recordAnswer(text)) return;
+  finishEntry();
+}
+
+function finishEntry() {
+  const fm = state.fm, p = fmPlayer();
+  clearInterval(fmTimer);
+  fm.ans[p] = fm.ans[p].map(a => a.raw === null ? { raw: "", match: -1 } : a);
+  fm.stage = p === 0 ? "p1reveal" : "p2reveal";
+  fm.dupe = false;
+  save();
+  renderAll();
+}
+
+function fmReveal() {
+  const fm = state.fm, p = fmPlayer();
+  fm.shown[p] = true;
+  if (p === 1) fm.shown[0] = true;
+  save();
+  renderScoreboard();
+  renderFastMoney(p);
+  if (p === 1 && fmTotal() >= FM_GOAL) setTimeout(() => confetti(120), reduceMotion() ? 0 : 1400);
+}
+
+function fmFinish() {
+  state.fm.stage = "done";
+  state.fm.total = fmTotal();
+  save();
+  showEnd();
+}
+
+/* ---------- End ---------- */
+function showEnd() {
+  clearInterval(fmTimer);
+  state.finished = true;
+  save();
+  const [a, b] = state.teams;
+  const tie = a.score === b.score;
+  const winner = a.score >= b.score ? 0 : 1;
+  const fm = state.fm;
+  const fmLine = fm && fm.stage === "done"
+    ? `<p class="o-text">Fast Money: ${teamTag(fm.team)} scored <b class="gold">${fm.total}</b> — ${fm.total >= FM_GOAL ? "<b style='color:#86efac'>they won it!</b>" : `just short of ${FM_GOAL}.`}</p>`
+    : "";
+  const ranked = [0, 1].sort((x, y) => state.teams[y].score - state.teams[x].score);
+  showOverlay(`
+    <div class="o-kicker">${tie ? "Final results" : "And the winner is…"}</div>
+    <h2 class="o-title display">${tie ? "It's a tie!" : `🏆 ${teamName(winner)}!`}</h2>
+    <div class="prize"><div class="icon">🏆</div><div><div class="prize-label">PRIZE</div><div class="prize-name">${esc(state.prize || DEFAULT_PRIZE)}</div></div></div>
+    <ol class="standings">${ranked.map(i => `<li style="--c:${TEAM_COLORS[i]}" class="${state.teams[i].score === state.teams[ranked[0]].score ? "win" : ""}"><span class="nm">${teamName(i)}</span><span class="sc">${state.teams[i].score}</span></li>`).join("")}</ol>
+    ${fmLine}`, [["New game", "primary", showSetup]]);
+  confetti(120);
+}
+
+/* ---------- Host answer sheet ---------- */
+function openCheatSheet() {
+  const rows = state.order.slice(0, state.rounds).map((si, r) => {
+    const s = SURVEYS[si];
+    const m = MULTIPLIERS[Math.min(r, MULTIPLIERS.length - 1)];
+    return `<h2>Round ${r + 1}${m > 1 ? ` (×${m})` : ""}</h2><p class="q">${esc(s.q)}</p><ol>${s.a.map(([t, p]) => `<li>${esc(t)} <b>${p}</b></li>`).join("")}</ol>`;
+  }).join("");
+  const fmQs = state.fm ? state.fm.qs : null;
+  const fmHtml = `<h2>Fast Money</h2>` + (fmQs || [0, 1, 2, 3, 4].filter(i => FAST_MONEY[i])).map(i => `<p class="q">${esc(FAST_MONEY[i].q)}</p><ol>${FAST_MONEY[i].a.map(([t, p]) => `<li>${esc(t)} <b>${p}</b></li>`).join("")}</ol>`).join("");
+  const w = window.open("", "feudHostSheet", "width=440,height=720");
+  if (!w) { alert("Your browser blocked the pop-up. Allow pop-ups for this page to see the host answers."); return; }
+  w.document.open();
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Host answers — keep this private!</title>
+    <style>body{font-family:system-ui,sans-serif;background:#0a1748;color:#fff;margin:0;padding:16px}h1{font-size:18px;color:#ffc531;margin:0 0 4px}
+    .warn{color:#fca5a5;font-weight:700;font-size:13px}h2{font-size:15px;color:#ffc531;margin:18px 0 2px;text-transform:uppercase;letter-spacing:1px}
+    .q{margin:0 0 4px;font-weight:700}ol{margin:0;padding-left:22px}li{margin:2px 0}b{color:#ffc531;margin-left:6px}</style>
+    <h1>Host answers</h1><p class="warn">Don't share this window!</p>${rows}${fmHtml}`);
+  w.document.close();
+}
+
+/* ---------- Overlay & confetti ---------- */
+function showOverlay(html, buttons) {
+  const card = $("#ocard");
+  card.innerHTML = html + `<div class="row"></div>`;
+  const row = card.querySelector(".row");
+  buttons.forEach(([label, cls, fn]) => row.appendChild(button(label, cls, fn)));
+  $("#overlay").hidden = false;
+  (card.querySelector("input") || row.querySelector(".primary"))?.focus();
+}
+function hideOverlay() { $("#overlay").hidden = true; }
+
+function confetti(count) {
+  const colors = ["#ffc531", "#ef4444", "#3b82f6", "#22c55e", "#ffffff", "#c084fc"];
+  for (let n = 0; n < count; n++) {
+    const d = document.createElement("div");
+    d.className = "confetti";
+    d.style.left = Math.random() * 100 + "vw";
+    d.style.background = colors[n % colors.length];
+    d.style.animationDuration = 2.5 + Math.random() * 2.5 + "s";
+    d.style.animationDelay = Math.random() * 1.2 + "s";
+    d.style.borderRadius = Math.random() < .4 ? "50%" : "2px";
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 6500);
+  }
+}
+
+/* ---------- Setup ---------- */
+function showSetup() {
+  clearInterval(fmTimer);
+  answerClock?.stop();
+  clockKey = "";
+  hideOverlay();
+  const saved = load();
+  $("#team1").value = saved?.teams[0].name ?? "";
+  $("#team2").value = saved?.teams[1].name ?? "";
+  $("#prize").value = saved?.prize && saved.prize !== DEFAULT_PRIZE ? saved.prize : "";
+  $("#rounds").value = String(saved?.rounds || 4);
+  $("#fmOn").checked = saved ? !!saved.fmOn : true;
+  const resume = $("#resumeBtn");
+  resume.hidden = !saved || saved.finished;
+  if (saved) resume.textContent = `Continue saved game — ${saved.label || "Party Mix"} (${saved.teams.map(t => t.name).join(" vs. ")})`;
+  $("#game").hidden = true;
+  $("#setup").hidden = false;
+  if (!picker) picker = GameNight.mountPicker($("#picker"), { game: GAME });
+  else { picker.refresh(); GameNight.applyLook(GameNight.lookFor(GAME, picker.selection)); }
+  window.scrollTo(0, 0);
+}
+
+let picker = null;
+
+$("#setupForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const rounds = Number($("#rounds").value) || 4;
+  const startBtn = $('#setupForm button[type="submit"]');
+  startBtn.disabled = true;
+  let res;
+  try { res = await GameNight.resolve(GAME, picker.selection); }
+  catch (err) { GameNight.toast(esc(err.message), "bad"); startBtn.disabled = false; return; }
+  startBtn.disabled = false;
+  // Theme surveys first (most popular answer first), then Party Mix to fill any gaps.
+  const tidy = list => (list || []).filter(s => s && s.q && Array.isArray(s.a) && s.a.length >= 2)
+    .map(s => ({ q: s.q, d: s.d, a: s.a.map(([t, p, alt]) => [t, Number(p) || 0, alt || []]).sort((x, y) => y[1] - x[1]).slice(0, 8) }));
+  // Unseen surveys at the chosen difficulty first; the ones this game plays are marked seen.
+  const level = picker.level, key = s => s.q;
+  const content = {
+    surveys: GameNight.choose(tidy(res.content.surveys), tidy(res.fallback.surveys), { game: GAME, section: "surveys", level, key }),
+    fastMoney: GameNight.choose(tidy(res.content.fastMoney), tidy(res.fallback.fastMoney), { game: GAME, section: "fastMoney", key }),
+  };
+  GameNight.markSeen(GAME, "surveys", content.surveys.slice(0, rounds), key);
+  if ($("#fmOn").checked) GameNight.markSeen(GAME, "fastMoney", content.fastMoney.slice(0, 5), key);
+  state = {
+    level,
+    timer: picker.timer,
+    teams: [{ name: $("#team1").value.trim() || "Team 1", score: 0 }, { name: $("#team2").value.trim() || "Team 2", score: 0 }],
+    rounds,
+    roundIdx: 0,
+    content,
+    look: res.look,
+    label: res.label,
+    order: content.surveys.map((_, i) => i),
+    round: null,
+    fmOn: $("#fmOn").checked,
+    fm: null,
+    prize: $("#prize").value.trim() || DEFAULT_PRIZE,
+    finished: false,
+  };
+  SURVEYS = content.surveys;
+  FAST_MONEY = content.fastMoney;
+  newRound();
+  save();
+  showGame();
+});
+
+$("#resumeBtn").addEventListener("click", () => { state = load(); if (state) showGame(); });
+
+function showGame() {
+  SURVEYS = state.content.surveys;
+  FAST_MONEY = state.content.fastMoney;
+  GameNight.applyLook(state.look);
+  $("#setup").hidden = true;
+  $("#game").hidden = false;
+  window.scrollTo(0, 0);
+  busy = false;
+  if (state.fm) { state.fm.timerStarted = false; if (state.fm.stage === "done") { renderAll(); showEnd(); return; } }
+  renderAll();
+}
+
+/* ---------- Wiring ---------- */
+$("#cheatBtn").addEventListener("click", openCheatSheet);
+$("#setupBtn").addEventListener("click", showSetup);
+$("#endBtn").addEventListener("click", () => {
+  if (busy) return;
+  const toFm = state.fmOn && !state.fm;
+  if (!confirm(toFm ? "Skip the rest of the rounds and go to Fast Money?" : "End the game now and see the final results?")) return;
+  if (toFm) startFastMoney(); else showEnd();
+});
+
+showSetup();
+</script>
+</body>
+</html>

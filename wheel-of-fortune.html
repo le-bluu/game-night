@@ -1,0 +1,1160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wheel of Fortune</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/gamekit.css">
+<style>
+  :root {
+    --panel: #2a1570;
+    --panel-2: #1a0c4d;
+    --gold: var(--accent, #ffcc33);
+    --gold-deep: var(--accent-deep, #c99400);
+    --ink: #1a0c3a;
+    --soft: #ddd3ff;
+    --muted: #a194d6;
+    --line: #4a35a0;
+    --green: #1fa36a;
+    --lit: #3aa0ff;
+    --bad: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% -10%, var(--bg-1, #5a2bc4) 0%, var(--bg-2, #22105e) 45%, var(--bg-3, #0a0424) 100%) fixed;
+    color: #fff;
+    font-family: Nunito, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  button, input, select { font: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; }
+  [hidden] { display: none !important; }
+  .display { font-family: var(--font-display, "Lilita One"), Impact, sans-serif; font-weight: 400; letter-spacing: .5px; }
+  .grad { background: linear-gradient(90deg, #ff7a59, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -1px; margin-right: 6px; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+  .muted { color: var(--muted); font-weight: 700; }
+
+  /* Buttons */
+  .btn { border: 0; border-radius: 14px; padding: 12px 20px; font-weight: 900; transition: transform .1s, box-shadow .1s, filter .15s, opacity .15s; }
+  .btn.primary { background: var(--gold); color: var(--ink); box-shadow: 0 5px 0 var(--gold-deep); }
+  .btn.primary:not(:disabled):hover { filter: brightness(1.06); }
+  .btn.primary:not(:disabled):active { transform: translateY(3px); box-shadow: 0 2px 0 var(--gold-deep); }
+  .btn.ghost { background: rgba(255,255,255,.04); color: var(--soft); border: 2px solid #5a45b5; }
+  .btn.ghost:not(:disabled):hover { border-color: var(--gold); color: #fff; }
+  .btn.ok { background: #22c55e; color: #fff; box-shadow: 0 5px 0 #15803d; }
+  .btn.no { background: var(--bad); color: #fff; box-shadow: 0 5px 0 #991b1b; }
+  .btn:disabled { opacity: .4; }
+  .btn.big { width: 100%; font-family: var(--font-display, "Lilita One"), sans-serif; font-weight: 400; font-size: 26px; letter-spacing: 1px; padding: 14px; }
+  .btn.sm { padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+
+  /* Setup */
+  #setup { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  .setup-card {
+    width: 100%; max-width: 660px; text-align: center;
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border: 3px solid var(--gold); border-radius: 24px; padding: 26px clamp(18px, 5vw, 36px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 60px rgba(255,204,51,.12), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .mini-wheel { width: 76px; height: 76px; margin: 0 auto; animation: spinSlow 8s linear infinite; }
+  @keyframes spinSlow { to { transform: rotate(360deg); } }
+  .title { margin: 8px 0 0; line-height: .95; }
+  .title .top { display: block; font-size: clamp(30px, 7vw, 44px); color: #fff; }
+  .title .bottom { display: block; font-size: clamp(44px, 11vw, 74px); }
+  .sub { color: var(--soft); font-weight: 700; margin: 14px 0 6px; font-size: 17px; }
+  .howto { list-style: none; padding: 0; margin: 0 auto; max-width: 480px; text-align: left; color: #c3b8f2; font-size: 15px; font-weight: 600; display: grid; gap: 3px; }
+  .howto li::before { content: "● "; color: var(--gold); }
+  .section-label { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 2px 8px; font-weight: 900; color: var(--soft); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+  .section-label .count { color: var(--muted); font-weight: 700; text-transform: none; letter-spacing: 0; }
+  .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+  .name-field { display: flex; align-items: center; gap: 8px; background: #150a3d; border: 2px solid var(--line); border-radius: 14px; padding: 5px 6px 5px 8px; transition: border-color .15s; }
+  .name-field:focus-within { border-color: var(--c); }
+  .num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--c); color: var(--ink); display: grid; place-items: center; font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 17px; }
+  .name-field input { flex: 1; min-width: 0; background: transparent; border: 0; color: #fff; font-size: 19px; font-weight: 800; padding: 8px 2px; outline: none; }
+  .name-field input::placeholder, .text-field input::placeholder { color: #7464b8; }
+  .remove { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; }
+  .remove:hover { background: rgba(255,255,255,.1); color: #fff; }
+  .add-player { margin-top: 10px; width: 100%; border: 2px dashed #5a45b5; background: transparent; color: var(--soft); border-radius: 14px; padding: 10px; font-weight: 900; font-size: 16px; }
+  .add-player:hover { border-color: var(--gold); color: #fff; }
+  .text-field { display: block; background: #150a3d; border: 2px solid var(--line); border-radius: 14px; padding: 4px 14px; }
+  .text-field:focus-within { border-color: var(--gold); }
+  .text-field input { width: 100%; background: transparent; border: 0; color: #fff; font-size: 18px; font-weight: 800; padding: 9px 0; outline: none; }
+  .options-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 24px; margin: 18px 0; color: var(--soft); font-weight: 700; }
+  .options-row select { background: #150a3d; color: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 6px 10px; font-weight: 800; }
+  .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--gold); }
+  #resumeBtn { width: 100%; margin-top: 12px; }
+
+  /* Game layout */
+  #game { min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: 16px; padding: 10px 16px; max-width: 1440px; width: 100%; margin: 0 auto; }
+  .brand { font-size: 24px; white-space: nowrap; }
+  .round-label { flex: 1; text-align: center; font-weight: 900; font-size: clamp(15px, 1.8vw, 20px); color: var(--soft); text-transform: uppercase; letter-spacing: 1.5px; }
+  .actions { display: flex; gap: 8px; }
+  .stage { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(12px, 2vw, 28px); align-items: center; padding: 0 16px; max-width: 1440px; width: 100%; margin: 0 auto; }
+
+  /* Wheel */
+  .wheel-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .wheel-wrap { --w: min(34vw, 58vh, 460px); width: var(--w); height: var(--w); position: relative; filter: drop-shadow(0 12px 30px rgba(0,0,0,.5)); }
+  .wheel-wrap.can-spin { cursor: pointer; }
+  #wheel { width: 100%; height: 100%; display: block; transition: transform 5s cubic-bezier(.12,.68,.1,1); }
+  #wheel text { font-family: var(--font-display, "Lilita One"), Impact, sans-serif; }
+  .pointer { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); z-index: 2; width: 0; height: 0; border-left: 16px solid transparent; border-right: 16px solid transparent; border-top: 34px solid var(--gold); filter: drop-shadow(0 3px 2px rgba(0,0,0,.6)); }
+  .hub { position: absolute; inset: 0; margin: auto; width: 18%; height: 18%; border-radius: 50%; z-index: 1; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #fff3b0, var(--gold) 45%, #a77800); box-shadow: 0 0 0 4px #4a2f00, 0 4px 10px rgba(0,0,0,.5); font-family: var(--font-display, "Lilita One"), sans-serif; color: var(--ink); font-size: calc(var(--w) * .035); text-align: center; line-height: 1; }
+  .spin-result { min-height: 46px; font-family: var(--font-display, "Lilita One"), sans-serif; font-size: clamp(26px, 3vw, 40px); letter-spacing: 1px; text-shadow: 3px 3px 0 rgba(0,0,0,.4); }
+  .spin-result.money { color: var(--gold); }
+  .turn-clock .gk-clock { --clock: 54px; }
+  .spin-result.bankrupt { color: #fff; background: #111; padding: 0 16px; border-radius: 10px; }
+  .spin-result.lose { color: #111; background: #fff; padding: 0 16px; border-radius: 10px; text-shadow: none; }
+
+  /* Puzzle board */
+  .puzzle-panel { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+  .pboard {
+    --t: clamp(16px, min(3.6vw, 6.4vh), 56px);
+    display: grid; grid-template-columns: repeat(14, var(--t)); gap: calc(var(--t) * .09); padding: calc(var(--t) * .28);
+    background: #0a1430; border: 4px solid var(--gold); border-radius: 14px;
+    box-shadow: 0 0 0 5px #6b1fb3, 0 0 30px rgba(255,204,51,.35);
+  }
+  .tile { width: var(--t); height: calc(var(--t) * 1.22); border-radius: calc(var(--t) * .08); display: grid; place-items: center; font-family: var(--font-display, "Lilita One"), sans-serif; font-size: calc(var(--t) * .8); color: #111; perspective: 200px; }
+  .tile.dead { visibility: hidden; }
+  .tile.empty { background: linear-gradient(180deg, #22b273, #137a4d); box-shadow: inset 0 0 0 2px rgba(0,0,0,.15); }
+  .tile.letter, .tile.punct { background: #fdfdfd; box-shadow: inset 0 -4px 0 rgba(0,0,0,.12); transition: background .2s, box-shadow .2s; }
+  .tile.letter span { opacity: 0; }
+  .tile.letter.shown span { opacity: 1; animation: flipIn .35s ease; }
+  .tile.lit { background: var(--lit); box-shadow: 0 0 18px var(--lit), inset 0 -4px 0 rgba(0,0,0,.15); }
+  @keyframes flipIn { from { transform: rotateY(90deg); } }
+  .category { background: #0a1430; border: 2px solid #3c2a8a; border-radius: 10px; padding: 6px 26px; font-family: var(--font-display, "Lilita One"), sans-serif; font-size: clamp(18px, 2.2vw, 26px); letter-spacing: 1.5px; text-transform: uppercase; }
+  .message { min-height: 30px; text-align: center; font-weight: 800; font-size: clamp(16px, 1.9vw, 22px); color: var(--soft); max-width: 900px; }
+  .message b { color: #fff; }
+  .message .good { color: #86efac; }
+  .message .bad { color: #fca5a5; }
+
+  .controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; min-height: 52px; }
+  .controls .btn { font-size: 17px; padding: 11px 18px; }
+  .controls .spin { font-family: var(--font-display, "Lilita One"), sans-serif; font-weight: 400; font-size: 21px; letter-spacing: 1px; padding: 10px 26px; }
+  .solve-input { background: #fff; color: var(--ink); border: 0; border-radius: 12px; padding: 11px 14px; font-size: 18px; font-weight: 800; width: min(420px, 80vw); text-transform: uppercase; }
+  .timer { font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 34px; color: var(--gold); min-width: 70px; }
+  .timer.out { color: #fca5a5; }
+  .pick-count { font-weight: 900; color: var(--soft); }
+
+  .letters { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 5px; width: min(100%, 760px); }
+  .ltr { height: clamp(30px, 4.6vh, 42px); border-radius: 8px; border: 0; background: #fff; color: var(--ink); font-family: var(--font-display, "Lilita One"), sans-serif; font-size: clamp(16px, 2vw, 22px); box-shadow: 0 3px 0 #b9b0e6; transition: transform .1s, opacity .2s; }
+  .ltr.vowel { background: #ffe9a6; box-shadow: 0 3px 0 #d6b14a; }
+  .ltr:not(:disabled):hover { transform: translateY(-2px); }
+  .ltr:disabled { opacity: .3; box-shadow: none; }
+  .ltr.used { text-decoration: line-through; }
+  .ltr.used.hit { background: #86efac; opacity: .45; }
+  .ltr.used.miss { background: #fca5a5; opacity: .35; }
+  .ltr.picked { background: var(--lit); color: #fff; opacity: 1; box-shadow: 0 0 0 3px #fff, 0 0 14px var(--lit); }
+
+  /* Scores */
+  .scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 12px; padding: 12px 16px 10px; max-width: 1440px; width: 100%; margin: 0 auto; }
+  .pcard {
+    position: relative; flex: 1 1 140px; max-width: 250px; text-align: center; padding: 9px 10px 8px; border-radius: 14px;
+    background: linear-gradient(180deg, var(--panel), var(--panel-2)); border: 2px solid #352285; border-top: 6px solid var(--c);
+    transition: transform .2s, box-shadow .2s, border-color .2s;
+  }
+  .pcard.active { border-color: var(--gold); border-top-color: var(--c); transform: translateY(-4px); box-shadow: 0 0 0 3px rgba(255,204,51,.25), 0 8px 30px rgba(255,204,51,.22); }
+  .pname { display: block; max-width: 100%; margin: 0 auto; padding: 0; background: none; border: 0; color: #fff; font-weight: 900; font-size: clamp(15px, 1.5vw, 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pname:not(:disabled):hover { text-decoration: underline; text-decoration-color: var(--c); }
+  .pname:disabled { opacity: 1; }
+  .pround { font-family: var(--font-display, "Lilita One"), sans-serif; font-size: clamp(24px, 2.6vw, 36px); line-height: 1.15; color: var(--gold); }
+  .pround.bump { animation: bump .5s ease; }
+  @keyframes bump { 40% { transform: scale(1.25); } }
+  .pbank { font-size: 13px; font-weight: 800; color: var(--muted); }
+  .pbank b { color: #fff; }
+  .turn-tag { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--gold); color: var(--ink); font-size: 11px; font-weight: 900; padding: 2px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: .5px; white-space: nowrap; }
+
+  /* Overlay */
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(8,3,26,.82); backdrop-filter: blur(4px); animation: fade .2s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes pop { from { transform: scale(.9); opacity: 0; } }
+  .ocard {
+    width: 100%; max-width: 620px; max-height: calc(100vh - 32px); overflow: auto; text-align: center; padding: 28px clamp(18px, 5vw, 36px);
+    background: linear-gradient(180deg, #3a1d9a, #1a0c4d); border: 3px solid var(--gold); border-radius: 22px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: pop .3s cubic-bezier(.2,1.4,.4,1);
+  }
+  .o-kicker { text-transform: uppercase; letter-spacing: 3px; font-weight: 900; color: var(--soft); font-size: 14px; }
+  .o-title { margin: 6px 0 10px; font-size: clamp(30px, 6vw, 50px); line-height: 1.05; color: var(--gold); text-shadow: 3px 3px 0 rgba(0,0,0,.35); }
+  .o-answer { display: inline-block; background: #fff; color: var(--ink); font-family: var(--font-display, "Lilita One"), sans-serif; font-size: clamp(20px, 3vw, 30px); letter-spacing: 1px; padding: 6px 18px; border-radius: 12px; margin: 4px 0 12px; }
+  .o-text { font-size: 18px; font-weight: 700; color: var(--soft); margin: 8px 0 16px; }
+  .o-text b { color: #fff; }
+  .envelope { font-size: 64px; line-height: 1; margin: 6px 0; }
+  .envelope-amt { font-family: var(--font-display, "Lilita One"), sans-serif; font-size: clamp(36px, 7vw, 60px); color: var(--gold); text-shadow: 3px 3px 0 rgba(0,0,0,.4); animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+  .prize { display: flex; align-items: center; gap: 16px; margin: 16px 0; padding: 14px 18px; text-align: left; background: #150a3d; border: 2px dashed var(--gold); border-radius: 16px; }
+  .prize .icon { font-size: 44px; }
+  .prize-label { font-size: 12px; letter-spacing: 2px; color: var(--gold); font-weight: 900; }
+  .prize-name { font-weight: 900; font-size: 19px; overflow-wrap: anywhere; }
+  .standings { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 8px; }
+  .standings li { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 12px; background: #150a3d; border-left: 6px solid var(--c); font-weight: 800; font-size: 18px; }
+  .standings li.win { background: linear-gradient(90deg, rgba(255,204,51,.3), #150a3d); }
+  .standings .rank { width: 34px; color: var(--gold); font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 20px; }
+  .standings .nm { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .standings .sc { font-family: var(--font-display, "Lilita One"), sans-serif; font-size: 22px; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .row .btn { font-size: 18px; padding: 13px 26px; }
+
+  .confetti { position: fixed; top: -20px; z-index: 30; width: 10px; height: 14px; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(760deg); } }
+
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: 1fr; padding-top: 8px; }
+    .wheel-wrap { --w: min(78vw, 46vh, 400px); }
+    .pboard { --t: clamp(14px, 5.6vw, 44px); }
+    .topbar { flex-wrap: wrap; }
+    .brand { flex: 1; font-size: 19px; }
+    .round-label { order: 3; flex-basis: 100%; }
+  }
+  @media (max-width: 600px) {
+    .letters { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+    .pcard { flex-basis: 120px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .confetti { display: none; }
+  }
+  /* Link back to the Game Night menu */
+  #setup { position: relative; padding-top: 64px; }
+  .home-link { position: absolute; top: 14px; left: 16px; z-index: 5; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.25); color: #fff; font-weight: 800; font-size: 14px; text-decoration: none; }
+  .home-link:hover { background: rgba(0,0,0,.55); border-color: rgba(255,255,255,.5); }
+</style>
+</head>
+<body>
+
+<section id="setup">
+  <a class="home-link" href="index.html">← All games</a>
+  <div class="setup-card">
+    <svg class="mini-wheel" id="miniWheel" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+    <h1 class="title display"><span class="top">Wheel of</span><span class="bottom grad">Fortune!</span></h1>
+    <p class="sub">You're the host! Add your players and pick a prize.</p>
+    <ul class="howto">
+      <li>Spin the wheel, then click the consonant the player calls.</li>
+      <li>Vowels cost $250. Watch out for Bankrupt and Lose a Turn!</li>
+      <li>Solve the puzzle to bank your money (at least $1,000).</li>
+      <li>The leader plays the Bonus Round for a secret envelope.</li>
+    </ul>
+    <form id="setupForm" autocomplete="off">
+      <div id="picker"></div>
+      <div class="section-label"><span>Players</span><span class="count" id="playerCount"></span></div>
+      <div class="names" id="names"></div>
+      <button class="add-player" id="addPlayer" type="button">+ Add player</button>
+      <div class="section-label"><span>Prize</span></div>
+      <label class="text-field"><input id="prize" maxlength="60" placeholder="Ultimate bragging rights" aria-label="Prize"></label>
+      <div class="options-row">
+        <label>Puzzles:
+          <select id="rounds">
+            <option value="2">2</option>
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="bonusOn" checked> Bonus Round at the end</label>
+      </div>
+      <button class="btn primary big" type="submit">Start Game</button>
+      <button class="btn ghost" type="button" id="resumeBtn" hidden></button>
+    </form>
+  </div>
+</section>
+
+<section id="game" hidden>
+  <header class="topbar">
+    <div class="brand display">🎡 <span class="grad">Wheel of Fortune</span></div>
+    <div class="round-label" id="roundLabel"></div>
+    <div class="actions">
+      <button class="btn ghost sm" id="addBtn" type="button">+ Player</button>
+      <button class="btn ghost sm" id="endBtn" type="button">End game</button>
+      <button class="btn ghost sm" id="setupBtn" type="button">Setup</button>
+    </div>
+  </header>
+  <main class="stage">
+    <div class="wheel-panel">
+      <div class="wheel-wrap" id="wheelWrap" title="Spin the wheel">
+        <div class="pointer"></div>
+        <svg id="wheel" viewBox="-100 -100 200 200" role="img" aria-label="Prize wheel"></svg>
+        <div class="hub">SPIN</div>
+      </div>
+      <div class="spin-result" id="spinResult" aria-live="polite"></div>
+      <div class="turn-clock" id="turnClock"></div>
+    </div>
+    <div class="puzzle-panel">
+      <div class="pboard" id="pboard"></div>
+      <div class="category" id="category"></div>
+      <div class="message" id="message" role="status"></div>
+      <div class="controls" id="controls"></div>
+      <div class="letters" id="letters"></div>
+    </div>
+  </main>
+  <footer class="scores" id="scores"></footer>
+</section>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="ocard" id="ocard" role="dialog" aria-modal="true"></div>
+</div>
+
+<script src="shared/gamekit.js"></script>
+<script src="themes/index.js"></script>
+<script>
+const WEDGES = [2500, 300, 500, 450, 600, 800, 350, 700, "BANKRUPT", 900, 300, 500, 400, 550, "LOSE A TURN", 800, 300, 700, 400, 650, "BANKRUPT", 900, 500, 600];
+const WEDGE_COLORS = ["#e53935", "#fdd835", "#1e88e5", "#43a047", "#8e24aa", "#fb8c00", "#ec407a", "#00acc1"];
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const VOWELS = "AEIOU";
+const VOWEL_COST = 250;
+const ROUND_MINIMUM = 1000;
+const BONUS_GIVEN = "RSTLNE";
+const BONUS_SECONDS = 10;
+const ENVELOPES = [25000, 30000, 35000, 40000, 45000, 50000, 100000];
+const ROW_WIDTHS = [12, 14, 14, 12];
+const COLORS = ["#ff5c5c", "#4f9dff", "#ffd23f", "#3ee07a", "#c084fc", "#ff9a3c", "#ff6fb5", "#2dd4bf"];
+const MIN_PLAYERS = 2, MAX_PLAYERS = COLORS.length;
+const DEFAULT_PRIZE = "Ultimate bragging rights";
+const SAVE_KEY = "wheel-of-fortune-save-v1";
+const GAME = "wheel";
+// Puzzles come from the chosen theme (themes/<id>.js → wheel) or a custom game.
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pickOne = arr => arr[Math.floor(Math.random() * arr.length)];
+const color = i => COLORS[i % COLORS.length];
+const dot = i => `<span class="dot" style="background:${color(i)}"></span>`;
+const money = n => (n < 0 ? "−$" : "$") + Math.abs(n).toLocaleString();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const isLetter = ch => ch >= "A" && ch <= "Z";
+// The Bonus Round's clock is a rule of the game, so it follows the difficulty rather than the turn clock.
+const bonusSeconds = () => ({ easy: 15, medium: BONUS_SECONDS, hard: 7 })[GameNight.ruleLevel(state?.level)] || BONUS_SECONDS;
+const plural = (n, ch) => n === 1 ? `1 ${ch}` : `${n} ${ch}'s`;
+
+// state: { players: [{name, total, round}], turn, round, rounds, puzzles, bonusPuzzle, called, mode,
+//          spin, lastWedge, msg, bonusOn, prize, bonus, roundResult, finished }
+let state = null;
+let busy = false;       // true while the wheel spins or letters are being revealed
+let wheelRot = 0;
+let timer = null;
+let shownRounds = [];
+
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (s && Array.isArray(s.players) && s.players.length && s.content && Array.isArray(s.content.puzzles)) return s;
+  } catch (e) {}
+  return null;
+}
+
+const puzzle = () => state.bonus ? state.content.bonus[0] : state.content.puzzles[state.round];
+const drink = (name, i) => GameNight.event(GAME, name, { player: i == null ? "" : state.players[i]?.name });
+const puzzleLetters = () => [...new Set([...puzzle().p].filter(isLetter))];
+const hidden = () => puzzleLetters().filter(ch => !state.called.includes(ch));
+const hiddenConsonants = () => hidden().filter(ch => !VOWELS.includes(ch));
+const hiddenVowels = () => hidden().filter(ch => VOWELS.includes(ch));
+const countOf = ch => [...puzzle().p].filter(x => x === ch).length;
+const player = () => state.players[state.turn];
+const norm = s => s.toUpperCase().replace(/[^A-Z ]/g, "").replace(/\s+/g, " ").trim().replace(/^(THE|AN|A) /, "").replace(/ /g, "");
+
+/* ---------- Wheel ---------- */
+function wedgeStyle(w, i) {
+  if (w === "BANKRUPT") return { bg: "#111", fg: "#fff" };
+  if (w === "LOSE A TURN") return { bg: "#fafafa", fg: "#111" };
+  if (w === 2500) return { bg: "#cfd5de", fg: "#111" };
+  const bg = WEDGE_COLORS[i % WEDGE_COLORS.length];
+  return { bg, fg: bg === "#fdd835" ? "#3b2a00" : "#fff" };
+}
+
+function wheelSvg(withText) {
+  const R = 96, step = 360 / WEDGES.length;
+  let out = `<circle r="99" fill="#4a2f00"/><circle r="97.5" fill="#ffcc33"/>`;
+  WEDGES.forEach((w, i) => {
+    const a0 = (i * step - 90) * Math.PI / 180, a1 = ((i + 1) * step - 90) * Math.PI / 180;
+    const { bg, fg } = wedgeStyle(w, i);
+    out += `<path d="M0 0 L${(R * Math.cos(a0)).toFixed(2)} ${(R * Math.sin(a0)).toFixed(2)} A${R} ${R} 0 0 1 ${(R * Math.cos(a1)).toFixed(2)} ${(R * Math.sin(a1)).toFixed(2)} Z" fill="${bg}" stroke="#3a2600" stroke-width=".7"/>`;
+    if (withText) {
+      const label = typeof w === "number" ? "$" + w : w;
+      const size = typeof w === "number" ? 11 : w === "BANKRUPT" ? 7.4 : 6.2;
+      out += `<text transform="rotate(${i * step + step / 2}) translate(0 -58) rotate(-90)" text-anchor="middle" dominant-baseline="central" fill="${fg}" font-size="${size}">${label}</text>`;
+    }
+  });
+  for (let i = 0; i < WEDGES.length; i++) {
+    const a = (i * step - 90) * Math.PI / 180;
+    out += `<circle cx="${(92 * Math.cos(a)).toFixed(2)}" cy="${(92 * Math.sin(a)).toFixed(2)}" r="1.7" fill="#fff3b0" stroke="#8a6d00" stroke-width=".4"/>`;
+  }
+  return out;
+}
+
+function wedgeLabel(i) { const w = WEDGES[i]; return typeof w === "number" ? money(w) : w; }
+
+function spin() {
+  if (busy || !state || state.mode !== "idle" || hiddenConsonants().length === 0) return;
+  busy = true;
+  state.mode = "spinning";
+  setMsg(`${dot(state.turn)}<b>${esc(player().name)}</b> is spinning…`);
+  $("#spinResult").textContent = "";
+  $("#spinResult").className = "spin-result";
+  renderRest();
+
+  const step = 360 / WEDGES.length;
+  const target = Math.floor(Math.random() * WEDGES.length);
+  const jitter = (Math.random() - .5) * (step - 4);
+  const want = ((-(target * step + step / 2 + jitter)) % 360 + 360) % 360;
+  const cur = ((wheelRot % 360) + 360) % 360;
+  wheelRot += 360 * (4 + Math.floor(Math.random() * 3)) + ((want - cur + 360) % 360);
+  const ms = reduceMotion() ? 200 : 5000;
+  const wheel = $("#wheel");
+  wheel.style.transitionDuration = ms + "ms";
+  wheel.style.transform = `rotate(${wheelRot}deg)`;
+  setTimeout(() => land(target), ms + 150);
+}
+
+function land(i) {
+  busy = false;
+  const w = WEDGES[i], p = player();
+  state.lastWedge = i;
+  if (w === "BANKRUPT") {
+    const lost = p.round;
+    p.round = 0;
+    drink("bankrupt", state.turn);
+    nextTurn();
+    state.mode = "idle";
+    setMsg(`<span class="bad">BANKRUPT!</span> ${esc(p.name)} loses ${money(lost)}. ${turnPrompt()}`);
+  } else if (w === "LOSE A TURN") {
+    drink("lose", state.turn);
+    nextTurn();
+    state.mode = "idle";
+    setMsg(`<span class="bad">Lose a turn!</span> ${turnPrompt()}`);
+  } else {
+    state.spin = w;
+    state.mode = "consonant";
+    setMsg(`${dot(state.turn)}<b>${esc(p.name)}</b> spun <b>${money(w)}</b> — call a consonant!`);
+  }
+  save();
+  renderRest();
+}
+
+/* ---------- Turn helpers ---------- */
+function nextTurn() { state.turn = (state.turn + 1) % state.players.length; state.spin = null; }
+function turnPrompt() { return `${dot(state.turn)}<b>${esc(player().name)}</b>, spin, buy a vowel, or solve!`; }
+function setMsg(html) { state.msg = html; }
+
+/* ---------- Letters ---------- */
+async function pressLetter(ch) {
+  if (busy || !state || state.called.includes(ch)) return;
+  const vowel = VOWELS.includes(ch);
+  const m = state.mode;
+
+  if (m === "bonusPick") {
+    const picks = state.bonus.picks;
+    const idx = picks.indexOf(ch);
+    if (idx >= 0) picks.splice(idx, 1);
+    else if (vowel ? pickedVowels() < 1 : pickedConsonants() < 3) picks.push(ch);
+    save();
+    renderRest();
+    return;
+  }
+  if (!((m === "consonant" && !vowel) || (m === "vowel" && vowel))) return;
+
+  const p = player(), n = countOf(ch);
+  const earned = m === "consonant" ? n * state.spin : 0;
+  if (m === "vowel") p.round -= VOWEL_COST;
+  p.round += earned;
+  state.called.push(ch);
+  let msg;
+  if (n > 0) {
+    msg = m === "consonant"
+      ? `<span class="good">Yes! There ${n === 1 ? "is" : "are"} ${plural(n, ch)}.</span> +${money(earned)} for ${esc(p.name)}. `
+      : `<span class="good">Yes! There ${n === 1 ? "is" : "are"} ${plural(n, ch)}.</span> `;
+    state.mode = "idle";
+    state.spin = null;
+  } else {
+    msg = `<span class="bad">Sorry, no ${ch}'s.</span> `;
+    drink("miss", state.turn);
+    nextTurn();
+    state.mode = "idle";
+  }
+  const solvedNow = hidden().length === 0;
+  if (!solvedNow) setMsg(msg + turnPrompt());
+  save();
+
+  busy = true;
+  renderRest();
+  await revealTiles([ch], 280);
+  busy = false;
+  if (solvedNow) { winRound(state.turn, true); return; }
+  renderRest();
+}
+
+const pickedVowels = () => state.bonus.picks.filter(ch => VOWELS.includes(ch)).length;
+const pickedConsonants = () => state.bonus.picks.length - pickedVowels();
+
+function buyVowel() {
+  if (busy || state.mode !== "idle" || player().round < VOWEL_COST || hiddenVowels().length === 0) return;
+  state.mode = "vowel";
+  setMsg(`${dot(state.turn)}<b>${esc(player().name)}</b> is buying a vowel for $250 — pick one!`);
+  save();
+  renderRest();
+}
+
+function startSolve() {
+  if (busy || state.mode !== "idle") return;
+  state.mode = "solve";
+  setMsg(`${dot(state.turn)}<b>${esc(player().name)}</b> wants to solve! Type what they say, or judge it yourself.`);
+  save();
+  renderRest();
+  $("#solveInput")?.focus();
+}
+
+function cancelMode() {
+  if (busy) return;
+  state.mode = "idle";
+  setMsg(turnPrompt());
+  save();
+  renderRest();
+}
+
+function passTurn() {
+  if (busy || !["idle", "consonant"].includes(state.mode)) return;
+  nextTurn();
+  state.mode = "idle";
+  setMsg(turnPrompt());
+  save();
+  renderRest();
+}
+
+function checkSolve(ok) {
+  if (busy || state.mode !== "solve") return;
+  if (ok === undefined) {
+    const guess = $("#solveInput").value;
+    if (!guess.trim()) { $("#solveInput").focus(); return; }
+    ok = norm(guess) === norm(puzzle().p);
+    if (!ok) {
+      const p = player();
+      nextTurn();
+      state.mode = "idle";
+      setMsg(`<span class="bad">Sorry ${esc(p.name)}, “${esc(guess.trim().toUpperCase())}” isn't it.</span> ${turnPrompt()}`);
+      save();
+      renderRest();
+      return;
+    }
+  }
+  if (ok) { winRound(state.turn); return; }
+  const p = player();
+  nextTurn();
+  state.mode = "idle";
+  setMsg(`<span class="bad">Sorry ${esc(p.name)}, that's not it.</span> ${turnPrompt()}`);
+  save();
+  renderRest();
+}
+
+/* ---------- Board ---------- */
+// Wrap words onto the 4-row board (rows 1 & 4 are shorter), using as few rows as possible
+// and keeping the lines as even as possible.
+function layout(text) {
+  const words = text.split(" ");
+  const rowSets = [[1], [1, 2], [0, 1, 2], [0, 1, 2, 3]];
+  for (const rows of rowSets) {
+    let best = null;
+    const walk = (start, k, lines) => {
+      if (k === rows.length) {
+        const score = Math.max(...lines.map(l => l.length));
+        if (start === words.length && (!best || score < best.score)) best = { score, lines };
+        return;
+      }
+      for (let end = start + 1; end <= words.length; end++) {
+        const line = words.slice(start, end).join(" ");
+        if (line.length > ROW_WIDTHS[rows[k]]) break;
+        walk(end, k + 1, [...lines, line]);
+      }
+    };
+    walk(0, 0, []);
+    if (best) return rows.map((r, k) => ({ row: r, text: best.lines[k] }));
+  }
+  return null;
+}
+
+function renderBoard() {
+  const board = $("#pboard");
+  board.innerHTML = "";
+  const cells = Array.from({ length: 4 }, (_, r) => Array.from({ length: 14 }, (_, c) => ((r === 0 || r === 3) && (c === 0 || c === 13)) ? "dead" : null));
+  (layout(puzzle().p) || []).forEach(({ row, text }) => {
+    const offset = (row === 0 || row === 3 ? 1 : 0) + Math.floor((ROW_WIDTHS[row] - text.length) / 2);
+    [...text].forEach((ch, k) => { if (ch !== " ") cells[row][offset + k] = ch; });
+  });
+  cells.forEach(row => row.forEach(cell => {
+    const d = document.createElement("div");
+    if (cell === "dead") d.className = "tile dead";
+    else if (cell === null) d.className = "tile empty";
+    else if (isLetter(cell)) {
+      d.className = "tile letter" + (state.called.includes(cell) ? " shown" : "");
+      d.dataset.ch = cell;
+      d.innerHTML = `<span>${cell}</span>`;
+    } else {
+      d.className = "tile punct";
+      d.textContent = cell;
+    }
+    board.appendChild(d);
+  }));
+  $("#category").textContent = puzzle().c;
+}
+
+async function revealTiles(letters, stagger) {
+  const tiles = [...document.querySelectorAll("#pboard .tile.letter:not(.shown)")].filter(t => letters.includes(t.dataset.ch));
+  if (!tiles.length) { await sleep(400); return; }
+  const fast = reduceMotion();
+  for (const t of tiles) { t.classList.add("lit"); if (!fast) await sleep(stagger); }
+  if (!fast) await sleep(500);
+  tiles.forEach(t => { t.classList.remove("lit"); t.classList.add("shown"); });
+  if (!fast) await sleep(250);
+}
+
+/* ---------- Rendering ---------- */
+function renderAll() { renderBoard(); renderRest(); }
+
+function renderRest() {
+  const label = state.bonus ? "Bonus Round" : `Puzzle ${state.round + 1} of ${state.rounds}`;
+  $("#roundLabel").textContent = label;
+  $("#message").innerHTML = state.msg || "";
+  const res = $("#spinResult");
+  if (state.lastWedge != null && state.mode !== "spinning") {
+    const w = WEDGES[state.lastWedge];
+    res.textContent = wedgeLabel(state.lastWedge);
+    res.className = "spin-result " + (w === "BANKRUPT" ? "bankrupt" : w === "LOSE A TURN" ? "lose" : "money");
+  } else if (state.mode !== "spinning") {
+    res.textContent = "";
+    res.className = "spin-result";
+  }
+  $("#wheelWrap").classList.toggle("can-spin", canSpin());
+  renderControls();
+  renderLetters();
+  renderScores();
+  syncClock();
+}
+
+// The turn clock runs while a player owes an answer: calling a consonant, picking a vowel, or solving.
+let turnClock = null, clockKey = "";
+function syncClock() {
+  const timed = ["consonant", "vowel", "solve"].includes(state.mode) && !busy;
+  const key = timed ? `${state.round}:${state.turn}:${state.mode}:${state.called.length}` : "";
+  if (key === clockKey) return;
+  clockKey = key;
+  turnClock?.stop();
+  turnClock = null;
+  $("#turnClock").innerHTML = "";
+  if (!key || !state.timer) return;
+  turnClock = GameNight.countdown($("#turnClock"), state.timer, {
+    onEnd: () => { setMsg(`<span class="bad">⏰ Time's up, ${esc(player().name)}!</span> Pass the turn, or let them finish.`); renderRest(); },
+  });
+}
+
+const canSpin = () => !busy && state.mode === "idle" && hiddenConsonants().length > 0;
+
+function button(label, cls, fn, disabled, title) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn " + cls;
+  b.innerHTML = label;
+  b.disabled = !!disabled;
+  if (title) b.title = title;
+  b.addEventListener("click", fn);
+  return b;
+}
+
+function renderControls() {
+  const wrap = $("#controls");
+  wrap.innerHTML = "";
+  const m = state.mode;
+  if (m === "idle" || m === "spinning") {
+    const p = player();
+    const noCons = hiddenConsonants().length === 0, noVowels = hiddenVowels().length === 0;
+    wrap.append(
+      button("Spin!", "primary spin", spin, busy || m !== "idle" || noCons, noCons ? "No consonants left" : ""),
+      button(`Buy a vowel · $${VOWEL_COST}`, "ghost", buyVowel, busy || m !== "idle" || p.round < VOWEL_COST || noVowels,
+        noVowels ? "No vowels left" : p.round < VOWEL_COST ? `Needs at least $${VOWEL_COST} this round` : ""),
+      button("Solve", "ghost", startSolve, busy || m !== "idle"),
+      button("Pass turn", "ghost", passTurn, busy || m !== "idle"),
+    );
+    if (m === "idle" && !busy && noCons) setNote(wrap, noVowels ? "" : "Only vowels left — buy a vowel or solve!");
+  } else if (m === "consonant") {
+    setNote(wrap, `Click the consonant ${esc(player().name)} calls (or press it on the keyboard).`);
+    wrap.append(button("Pass turn", "ghost sm", passTurn, busy));
+  } else if (m === "vowel") {
+    setNote(wrap, "Click the vowel they want.");
+    wrap.append(button("Cancel", "ghost sm", cancelMode, busy));
+  } else if (m === "solve") {
+    wrap.append(solveBox(() => checkSolve()), button("✓ Correct", "ok", () => checkSolve(true)), button("✗ Wrong", "no", () => checkSolve(false)), button("Cancel", "ghost", cancelMode));
+  } else if (m === "bonusPick") {
+    const c = pickedConsonants(), v = pickedVowels();
+    setNote(wrap, `<span class="pick-count">Consonants ${c}/3 · Vowel ${v}/1</span>`);
+    wrap.append(button("Reveal my letters", "primary", bonusReveal, busy || c < 3 || v < 1));
+  } else if (m === "bonusSolve") {
+    const t = document.createElement("span");
+    t.className = "timer";
+    t.id = "timer";
+    wrap.append(t, solveBox(() => bonusCheck()), button("✓ Solved", "ok", () => bonusFinish(true)), button("✗ Missed it", "no", () => bonusFinish(false)));
+    updateTimer();
+  }
+}
+
+function setNote(wrap, html) {
+  const s = document.createElement("span");
+  s.className = "pick-count";
+  s.innerHTML = html;
+  wrap.appendChild(s);
+}
+
+function solveBox(onEnter) {
+  const input = document.createElement("input");
+  input.className = "solve-input";
+  input.id = "solveInput";
+  input.placeholder = "Type their answer…";
+  input.autocomplete = "off";
+  input.setAttribute("aria-label", "Player's answer");
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); onEnter(); } });
+  const check = button("Check", "primary", onEnter);
+  const span = document.createElement("span");
+  span.style.display = "contents";
+  span.append(input, check);
+  return span;
+}
+
+function renderLetters() {
+  const wrap = $("#letters");
+  wrap.innerHTML = "";
+  const m = state.mode;
+  for (const ch of ALPHABET) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = ch;
+    const vowel = VOWELS.includes(ch), used = state.called.includes(ch);
+    b.className = "ltr" + (vowel ? " vowel" : "") + (used ? " used " + (countOf(ch) ? "hit" : "miss") : "");
+    let enabled = false;
+    if (!busy && !used) {
+      if (m === "consonant") enabled = !vowel;
+      else if (m === "vowel") enabled = vowel;
+      else if (m === "bonusPick") {
+        const picked = state.bonus.picks.includes(ch);
+        b.classList.toggle("picked", picked);
+        enabled = picked || (vowel ? pickedVowels() < 1 : pickedConsonants() < 3);
+      }
+    }
+    b.disabled = !enabled;
+    b.setAttribute("aria-label", `Letter ${ch}`);
+    b.addEventListener("click", () => pressLetter(ch));
+    wrap.appendChild(b);
+  }
+}
+
+function renderScores() {
+  const wrap = $("#scores");
+  wrap.innerHTML = "";
+  const canChange = !busy && state.mode === "idle" && !state.bonus;
+  state.players.forEach((p, i) => {
+    const card = document.createElement("div");
+    const active = i === state.turn && !["roundOver", "over"].includes(state.mode);
+    card.className = "pcard" + (active ? " active" : "");
+    card.style.setProperty("--c", color(i));
+    const changed = shownRounds[i] !== undefined && shownRounds[i] !== p.round;
+    card.innerHTML = `
+      ${active ? `<span class="turn-tag">${state.bonus ? "Bonus round" : "Their turn"}</span>` : ""}
+      <button class="pname" type="button" ${canChange ? "" : "disabled"} title="Make it ${esc(p.name)}'s turn">${esc(p.name)}</button>
+      <div class="pround${changed ? " bump" : ""}">${money(p.round)}</div>
+      <div class="pbank">Bank <b>${money(p.total)}</b></div>`;
+    card.querySelector(".pname").addEventListener("click", () => {
+      if (!canChange) return;
+      state.turn = i;
+      setMsg(turnPrompt());
+      save();
+      renderRest();
+    });
+    wrap.appendChild(card);
+  });
+  shownRounds = state.players.map(p => p.round);
+  $("#addBtn").hidden = state.players.length >= MAX_PLAYERS;
+}
+
+/* ---------- Rounds ---------- */
+async function winRound(i, completedByLetters) {
+  const p = state.players[i];
+  drink("solve", i);
+  const banked = Math.max(p.round, ROUND_MINIMUM);
+  const bumped = p.round < ROUND_MINIMUM;
+  p.total += banked;
+  state.players.forEach(x => { x.round = 0; });
+  const rest = hidden();
+  state.called.push(...rest);
+  state.roundResult = { winner: i, banked, bumped, completedByLetters: !!completedByLetters };
+  state.mode = "roundOver";
+  state.spin = null;
+  setMsg(`<span class="good">${esc(p.name)} solved it!</span>`);
+  save();
+  busy = true;
+  renderRest();
+  await revealTiles(rest, 60);
+  busy = false;
+  renderRest();
+  showRoundOver();
+  confetti(50);
+}
+
+function showRoundOver() {
+  const { winner, banked, bumped } = state.roundResult;
+  const p = state.players[winner];
+  const last = state.round + 1 >= state.rounds;
+  const next = last ? (state.bonusOn ? "On to the Bonus Round →" : "See final results 🏆") : "Next puzzle →";
+  showOverlay(`
+    <div class="o-kicker">Puzzle ${state.round + 1} of ${state.rounds}</div>
+    <h2 class="display o-title">${esc(p.name)} solved it!</h2>
+    <div class="o-answer">${esc(puzzle().p)}</div>
+    <p class="o-text">${esc(p.name)} banks <b>${money(banked)}</b>${bumped ? `<br><span class="muted">Every solved puzzle is worth at least ${money(ROUND_MINIMUM)}.</span>` : ""}</p>
+    ${standingsHtml()}`, [[next, "primary", nextRound]]);
+}
+
+function nextRound() {
+  hideOverlay();
+  if (state.round + 1 >= state.rounds) { state.bonusOn ? startBonus() : showEnd(); return; }
+  state.round++;
+  state.called = [];
+  state.spin = null;
+  state.lastWedge = null;
+  state.roundResult = null;
+  state.turn = state.round % state.players.length;
+  state.mode = "idle";
+  setMsg(`Puzzle ${state.round + 1}! ${turnPrompt()}`);
+  save();
+  renderAll();
+}
+
+function standingsHtml() {
+  const ranked = state.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.total - a.total);
+  const top = ranked[0].total;
+  return `<ol class="standings">${ranked.map(p => {
+    const rank = ranked.findIndex(x => x.total === p.total) + 1;
+    return `<li style="--c:${color(p.i)}" class="${p.total === top && top > 0 ? "win" : ""}"><span class="rank">#${rank}</span><span class="nm">${esc(p.name)}</span><span class="sc">${money(p.total)}</span></li>`;
+  }).join("")}</ol>`;
+}
+
+/* ---------- Bonus Round ---------- */
+function startBonus() {
+  const top = Math.max(...state.players.map(p => p.total));
+  const who = state.players.findIndex(p => p.total === top);
+  state.bonus = { player: who, picks: [], envelope: pickOne(ENVELOPES), solved: null };
+  state.turn = who;
+  state.called = [];
+  state.spin = null;
+  state.lastWedge = null;
+  state.players.forEach(p => { p.round = 0; });
+  state.mode = "bonusIntro";
+  setMsg(`${dot(who)}<b>${esc(state.players[who].name)}</b> is playing the Bonus Round!`);
+  save();
+  renderAll();
+  showBonusIntro();
+}
+
+function showBonusIntro() {
+  const p = state.players[state.bonus.player];
+  const tied = state.players.filter(x => x.total === p.total).length > 1;
+  showOverlay(`
+    <div class="o-kicker">Bonus Round</div>
+    <h2 class="display o-title">${esc(p.name)} is going for the bonus!</h2>
+    ${tied ? `<p class="muted">It's a tie at the top, so ${esc(p.name)} goes first in line.</p>` : ""}
+    <div class="envelope">✉️</div>
+    <p class="o-text">A secret prize envelope is waiting…<br>We'll give you <b>R, S, T, L, N and E</b>. Then pick <b>3 more consonants and 1 vowel</b>, and you'll have <b>${bonusSeconds()} seconds</b> to solve!</p>`,
+    [["Let's go!", "primary", bonusGo]]);
+}
+
+async function bonusGo() {
+  hideOverlay();
+  state.mode = "bonusGiven";
+  state.called = [...BONUS_GIVEN];
+  setMsg(`Here come <b>R, S, T, L, N and E</b>…`);
+  save();
+  busy = true;
+  renderRest();
+  await revealTiles([...BONUS_GIVEN], 150);
+  busy = false;
+  state.mode = "bonusPick";
+  setMsg(`${dot(state.turn)}<b>${esc(player().name)}</b>, pick 3 more consonants and 1 vowel!`);
+  save();
+  renderRest();
+}
+
+async function bonusReveal() {
+  if (busy || state.mode !== "bonusPick" || pickedConsonants() < 3 || pickedVowels() < 1) return;
+  const picks = state.bonus.picks.slice();
+  state.called.push(...picks);
+  state.mode = "bonusSolve";
+  setMsg(`Revealing <b>${picks.join(", ")}</b>…`);
+  save();
+  busy = true;
+  renderRest();
+  await revealTiles(picks, 220);
+  busy = false;
+  setMsg(`${dot(state.turn)}<b>${esc(player().name)}</b>, you have ${bonusSeconds()} seconds — solve it!`);
+  renderRest();
+  startTimer();
+  $("#solveInput")?.focus();
+}
+
+function bonusCheck() {
+  const input = $("#solveInput");
+  if (!input || !input.value.trim()) { input?.focus(); return; }
+  if (norm(input.value) === norm(puzzle().p)) { bonusFinish(true); return; }
+  input.value = "";
+  input.placeholder = "Not quite — try again!";
+  input.focus();
+}
+
+async function bonusFinish(ok) {
+  if (busy || state.mode !== "bonusSolve") return;
+  stopTimer();
+  const b = state.bonus, p = state.players[b.player];
+  b.solved = ok;
+  if (ok) p.total += b.envelope;
+  const rest = hidden();
+  state.called.push(...rest);
+  state.mode = "bonusDone";
+  setMsg(ok ? `<span class="good">${esc(p.name)} solved the Bonus Round!</span>` : `<span class="bad">So close!</span>`);
+  save();
+  busy = true;
+  renderRest();
+  await revealTiles(rest, 80);
+  busy = false;
+  renderRest();
+  showBonusResult();
+  if (ok) confetti(80);
+}
+
+function showBonusResult() {
+  const b = state.bonus, p = state.players[b.player];
+  showOverlay(`
+    <div class="o-kicker">Bonus Round</div>
+    <h2 class="display o-title">${b.solved ? `${esc(p.name)} got it!` : "Time's up!"}</h2>
+    <div class="o-answer">${esc(puzzle().p)}</div>
+    <p class="o-text">Let's open the envelope…</p>
+    <div class="envelope">✉️</div>
+    <div class="envelope-amt">${money(b.envelope)}</div>
+    <p class="o-text">${b.solved ? `That's added to ${esc(p.name)}'s bank!` : `${esc(p.name)} would have won that. Still a great game!`}</p>`,
+    [["See final results 🏆", "primary", showEnd]]);
+}
+
+function startTimer() {
+  stopTimer();
+  state.timeLeft = bonusSeconds();
+  updateTimer();
+  timer = setInterval(() => {
+    state.timeLeft--;
+    updateTimer();
+    if (state.timeLeft <= 0) stopTimer();
+  }, 1000);
+}
+function stopTimer() { clearInterval(timer); timer = null; }
+function updateTimer() {
+  const t = $("#timer");
+  if (!t) return;
+  const left = state.timeLeft ?? bonusSeconds();
+  t.textContent = left > 0 ? `⏱ ${left}` : "Time's up!";
+  t.classList.toggle("out", left <= 0);
+}
+
+/* ---------- End ---------- */
+function showEnd() {
+  stopTimer();
+  state.mode = "over";
+  state.finished = true;
+  save();
+  renderRest();
+  const ranked = state.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.total - a.total);
+  const top = ranked[0].total;
+  const winners = ranked.filter(p => p.total === top);
+  const title = winners.length === 1
+    ? `${winners[0].name} wins!`
+    : `It's a tie: ${winners.slice(0, -1).map(w => w.name).join(", ")} & ${winners.at(-1).name}!`;
+  showOverlay(`
+    <div class="o-kicker">Final results</div>
+    <h2 class="display o-title">${esc(title)}</h2>
+    <div class="prize"><div class="icon">🏆</div><div><div class="prize-label">PRIZE</div><div class="prize-name">${esc(state.prize || DEFAULT_PRIZE)}</div></div></div>
+    ${standingsHtml()}`, [["New game", "primary", showSetup]]);
+  confetti(120);
+}
+
+/* ---------- Overlay & confetti ---------- */
+function showOverlay(html, buttons) {
+  const card = $("#ocard");
+  card.innerHTML = html + `<div class="row"></div>`;
+  const row = card.querySelector(".row");
+  buttons.forEach(([label, cls, fn]) => row.appendChild(button(label, cls, fn)));
+  $("#overlay").hidden = false;
+  row.querySelector(".primary")?.focus();
+}
+function hideOverlay() { $("#overlay").hidden = true; }
+
+function confetti(count) {
+  const colors = ["#ffcc33", "#ff5c5c", "#4f9dff", "#3ee07a", "#ffffff", "#c084fc"];
+  for (let n = 0; n < count; n++) {
+    const d = document.createElement("div");
+    d.className = "confetti";
+    d.style.left = Math.random() * 100 + "vw";
+    d.style.background = colors[n % colors.length];
+    d.style.animationDuration = 2.5 + Math.random() * 2.5 + "s";
+    d.style.animationDelay = Math.random() * 1.2 + "s";
+    d.style.borderRadius = Math.random() < .4 ? "50%" : "2px";
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 6500);
+  }
+}
+
+/* ---------- Setup ---------- */
+function readNames() { return [...document.querySelectorAll("#names input")].map(i => i.value); }
+
+function renderNames(names, focusIdx) {
+  const wrap = $("#names");
+  wrap.innerHTML = "";
+  names.forEach((name, i) => {
+    const row = document.createElement("div");
+    row.className = "name-field";
+    row.style.setProperty("--c", color(i));
+    row.innerHTML = `<span class="num">${i + 1}</span><input maxlength="16" placeholder="Player ${i + 1}" aria-label="Player ${i + 1} name"><button type="button" class="remove" aria-label="Remove player ${i + 1}">×</button>`;
+    row.querySelector("input").value = name;
+    const rm = row.querySelector(".remove");
+    rm.hidden = names.length <= MIN_PLAYERS;
+    rm.addEventListener("click", () => { const list = readNames(); list.splice(i, 1); renderNames(list); });
+    wrap.appendChild(row);
+  });
+  $("#addPlayer").hidden = names.length >= MAX_PLAYERS;
+  $("#playerCount").textContent = `${names.length} of ${MAX_PLAYERS} max`;
+  if (focusIdx != null) wrap.querySelectorAll("input")[focusIdx]?.focus();
+}
+
+$("#addPlayer").addEventListener("click", () => {
+  const list = readNames();
+  if (list.length >= MAX_PLAYERS) return;
+  list.push("");
+  renderNames(list, list.length - 1);
+});
+
+function showSetup() {
+  stopTimer();
+  turnClock?.stop();
+  hideOverlay();
+  const saved = load();
+  renderNames(saved ? saved.players.map(p => p.name) : ["", "", "", ""]);
+  $("#prize").value = saved?.prize && saved.prize !== DEFAULT_PRIZE ? saved.prize : "";
+  $("#rounds").value = String(saved?.rounds || 3);
+  $("#bonusOn").checked = saved ? !!saved.bonusOn : true;
+  const resume = $("#resumeBtn");
+  resume.hidden = !saved || saved.finished;
+  if (saved) resume.textContent = `Continue saved game — ${saved.label || "Party Mix"} (${saved.players.map(p => p.name).join(", ")})`;
+  $("#game").hidden = true;
+  $("#setup").hidden = false;
+  if (!picker) picker = GameNight.mountPicker($("#picker"), { game: GAME });
+  else { picker.refresh(); GameNight.applyLook(GameNight.lookFor(GAME, picker.selection)); }
+  window.scrollTo(0, 0);
+}
+
+let picker = null;
+
+$("#setupForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const rounds = Number($("#rounds").value) || 3;
+  const startBtn = $('#setupForm button[type="submit"]');
+  startBtn.disabled = true;
+  let res;
+  try { res = await GameNight.resolve(GAME, picker.selection); }
+  catch (err) { GameNight.toast(esc(err.message), "bad"); startBtn.disabled = false; return; }
+  startBtn.disabled = false;
+  // Theme puzzles first, topped up from Party Mix; anything that won't fit the board is skipped.
+  const tidy = list => (list || []).map(x => ({ c: x.c, p: String(x.p || "").toUpperCase().trim().replace(/\s+/g, " "), d: x.d })).filter(x => x.p && layout(x.p));
+  const level = picker.level, key = x => x.p;
+  const puzzles = GameNight.choose(tidy(res.content.puzzles), tidy(res.fallback.puzzles), { game: GAME, section: "puzzles", level, key, need: rounds });
+  const bonus = GameNight.choose(tidy(res.content.bonus), tidy(res.fallback.bonus), { game: GAME, section: "bonus", level, key, need: 1 });
+  GameNight.markSeen(GAME, "puzzles", puzzles, key);
+  GameNight.markSeen(GAME, "bonus", bonus, key);
+  state = {
+    level,
+    timer: picker.timer,
+    players: readNames().map((n, i) => ({ name: n.trim() || `Player ${i + 1}`, total: 0, round: 0 })),
+    turn: 0,
+    round: 0,
+    rounds,
+    content: { puzzles, bonus },
+    look: res.look,
+    label: res.label,
+    called: [],
+    mode: "idle",
+    spin: null,
+    lastWedge: null,
+    bonusOn: $("#bonusOn").checked,
+    prize: $("#prize").value.trim() || DEFAULT_PRIZE,
+    bonus: null,
+    roundResult: null,
+    finished: false,
+  };
+  setMsg(`Puzzle 1! ${turnPrompt()}`);
+  save();
+  showGame();
+});
+
+$("#resumeBtn").addEventListener("click", () => { state = load(); if (state) showGame(); });
+
+function showGame() {
+  // Anything mid-animation when the page closed picks up from a safe spot.
+  if (state.mode === "spinning") { state.mode = "idle"; setMsg(turnPrompt()); }
+  if (state.mode === "bonusGiven") state.mode = "bonusPick";
+  GameNight.applyLook(state.look);
+  $("#setup").hidden = true;
+  $("#game").hidden = false;
+  window.scrollTo(0, 0);
+  shownRounds = [];
+  busy = false;
+  clockKey = "";
+  renderAll();
+  if (state.mode === "roundOver") showRoundOver();
+  else if (state.mode === "bonusIntro") showBonusIntro();
+  else if (state.mode === "bonusSolve") startTimer();
+  else if (state.mode === "bonusDone") showBonusResult();
+  else if (state.mode === "over") showEnd();
+}
+
+/* ---------- Wiring ---------- */
+$("#wheel").innerHTML = wheelSvg(true);
+$("#miniWheel").innerHTML = wheelSvg(false);
+$("#wheelWrap").addEventListener("click", spin);
+
+$("#addBtn").addEventListener("click", () => {
+  if (state.players.length >= MAX_PLAYERS) return;
+  const name = prompt("New player's name:");
+  if (name == null) return;
+  state.players.push({ name: name.trim().slice(0, 16) || `Player ${state.players.length + 1}`, total: 0, round: 0 });
+  save();
+  renderRest();
+});
+
+$("#endBtn").addEventListener("click", () => {
+  if (busy || state.finished) return;
+  const goBonus = state.bonusOn && !state.bonus;
+  if (!confirm(goBonus ? "End the puzzles now and go to the Bonus Round? Money that isn't banked yet is lost." : "End the game now and see the final results?")) return;
+  if (goBonus) startBonus(); else showEnd();
+});
+$("#setupBtn").addEventListener("click", showSetup);
+
+document.addEventListener("keydown", e => {
+  if (!state || $("#game").hidden || !$("#overlay").hidden) return;
+  if (e.target.closest?.("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toUpperCase();
+  if (/^[A-Z]$/.test(k)) {
+    const b = [...document.querySelectorAll("#letters .ltr")].find(x => x.textContent === k);
+    if (b && !b.disabled) { e.preventDefault(); pressLetter(k); }
+  } else if (e.key === " " && canSpin()) {
+    e.preventDefault();
+    spin();
+  }
+});
+
+showSetup();
+</script>
+</body>
+</html>
