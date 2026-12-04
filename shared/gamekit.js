@@ -16,6 +16,9 @@
 //                Themes usually list only prizes; the questions then come from the theme's millionaire section.
 // Difficulty: d is 1 (easy), 2 (medium) or 3 (hard). Untagged items count as medium, Wheel puzzles are scored
 // automatically, and Millionaire's tiers are its difficulty. Games serve unseen content first (see GN.choose).
+// Vibe: object items (Jeopardy categories and finals, Wheel puzzles, Millionaire questions, Feud surveys) may carry
+// vibe: "funny" (cheeky, fine for teens) or "spicy" (adult innuendo, only with the 18+ switch). Untagged items are
+// "family". A theme can set a default vibe for all its items in themes/index.js (After Dark is spicy).
 (function () {
   "use strict";
   const GN = (window.GameNight = window.GameNight || {});
@@ -153,11 +156,21 @@
     const ids = sel.ids || [sel.id || "party"];
     const sections = [];
     for (const id of ids) {
-      try { const s = GN.section(game, await GN.loadTheme(id)); if (s) sections.push(clone(s)); } catch (e) { /* skip a topic that won't load */ }
+      try { const s = GN.section(game, await GN.loadTheme(id)); if (s) sections.push(stampVibe(clone(s), GN.theme(id)?.vibe)); } catch (e) { /* skip a topic that won't load */ }
     }
     if (!sections.length) sections.push(clone(GN.section(game, party) || {}));
     return { content: mergeSections(sections), fallback, look: GN.lookFor(game, sel), label: GN.labelFor(game, sel), sel };
   };
+
+  // A theme's default vibe goes on every object item that doesn't name its own.
+  function stampVibe(section, vibe) {
+    if (!vibe || !section) return section;
+    Object.values(section).forEach(v => {
+      if (Array.isArray(v)) v.forEach(x => { if (x && typeof x === "object" && !Array.isArray(x) && !x.vibe) x.vibe = vibe; });
+      else if (v && typeof v === "object") stampVibe(v, vibe);
+    });
+    return section;
+  }
 
   // Mixing topics: lists are joined, single values (values, banker, currency…) come from the first topic.
   function mergeSections(list) {
@@ -211,6 +224,15 @@
   };
   GN.levelOf = (game, x) => Number(x && x.d) || (game === "wheel" && x && x.p ? wheelLevel(x.p) : 2);
 
+  /* ---------- Vibe: Family, Funny or Spicy ---------- */
+  GN.VIBES = [["family", "👪 Family"], ["funny", "😂 Funny"], ["spicy", "🌶️ Spicy"]];
+  // How strongly each vibe prefers each kind of item (lower comes first).
+  const VIBE_RANK = { family: { family: 0, funny: 1 }, funny: { funny: 0, family: 1 }, spicy: { spicy: 0, funny: 1, family: 2 } };
+  const vibeOf = x => (x && !Array.isArray(x) && x.vibe) || "family";
+  // Spicy needs the 18+ switch; without it, Spicy plays as Funny.
+  GN.vibe = () => { const v = store.get("gamenight-vibe", "family"); return v === "spicy" && !GN.adultOn() ? "funny" : VIBE_RANK[v] ? v : "family"; };
+  GN.setVibe = v => store.set("gamenight-vibe", v);
+
   /* ---------- Freshness: unseen content first ---------- */
   // Each browser remembers (as short hashes) what it has already played, per game and section.
   const SEEN_KEY = "gamenight-seen-v1", SEEN_CAP = 4000;
@@ -224,15 +246,22 @@
     store.set(SEEN_KEY, all);
   };
   GN.forgetSeen = () => store.remove(SEEN_KEY);
-  // Theme items before Party Mix, but unseen before seen (oldest-seen first), and the chosen level first.
-  GN.choose = (primary, fallback, { game, section, level, key = x => JSON.stringify(x), need } = {}) => {
-    const seen = seenMap(game, section), want = LEVEL_NUM[level] || 0;
+  // Order: unseen before seen (oldest-seen first), the picked topics before Party Mix, the chosen vibe, then the level.
+  // Spicy items are left out unless the vibe is Spicy — except when the picked topics have nothing else.
+  GN.choose = (primary, fallback, { game, section, level, vibe = GN.vibe(), key = x => JSON.stringify(x), need } = {}) => {
+    const seen = seenMap(game, section), want = LEVEL_NUM[level] || 0, rank = VIBE_RANK[vibe] || VIBE_RANK.family;
     // Mixed topics can share an item; keep one copy.
     const keys = new Set();
     primary = (primary || []).filter(x => { const k = key(x); if (keys.has(k)) return false; keys.add(k); return true; });
-    const pool = [...shuffle(primary).map(x => ({ x, fb: 0 })), ...shuffle((fallback || []).filter(x => !keys.has(key(x)))).map(x => ({ x, fb: 1 }))];
-    pool.forEach((it, i) => { it.i = i; it.s = seen[hash(key(it.x))] || 0; it.ld = want ? Math.abs(GN.levelOf(game, it.x) - want) : 0; });
-    pool.sort((a, b) => (a.s > 0) - (b.s > 0) || a.fb - b.fb || a.ld - b.ld || a.s - b.s || a.i - b.i);
+    fallback = (fallback || []).filter(x => !keys.has(key(x)));
+    if (vibe !== "spicy") {
+      const clean = list => list.filter(x => vibeOf(x) !== "spicy");
+      if (clean(primary).length) primary = clean(primary);
+      fallback = clean(fallback);
+    }
+    const pool = [...shuffle(primary).map(x => ({ x, fb: 0 })), ...shuffle(fallback).map(x => ({ x, fb: 1 }))];
+    pool.forEach((it, i) => { it.i = i; it.s = seen[hash(key(it.x))] || 0; it.ld = want ? Math.abs(GN.levelOf(game, it.x) - want) : 0; it.vb = rank[vibeOf(it.x)] ?? 3; });
+    pool.sort((a, b) => (a.s > 0) - (b.s > 0) || a.fb - b.fb || a.vb - b.vb || a.ld - b.ld || a.s - b.s || a.i - b.i);
     const out = pool.map(it => it.x);
     return need == null ? out : out.slice(0, need);
   };
@@ -490,6 +519,39 @@
     box.querySelector('[data-act="close"]').focus();
   };
 
+  /* ---------- Topic groups and counts ---------- */
+  const VIBE_HELP = {
+    family: "Clean questions for everyone.",
+    funny: "Cheeky, silly questions — fine for teens.",
+    spicy: "Grown-up innuendo and party humor. Adults only.",
+  };
+  const GROUP_ORDER = ["Everyday", "Pop culture & fandoms", "Seasonal", "Kids", "Funny & grown-up"];
+  // Topics sorted into sections (each theme's group in themes/index.js).
+  function topicGroups(themes) {
+    const groups = new Map(GROUP_ORDER.map(g => [g, []]));
+    themes.forEach(t => { const g = t.group || "Everyday"; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(t); });
+    return [...groups].filter(([, list]) => list.length);
+  }
+  // What each game counts per topic, as shown on the topic tiles.
+  const UNIT = { jeopardy: "categories", wheel: "puzzles", millionaire: "questions", feud: "surveys", chain: "chains", price: "items", pyl: "questions" };
+  const COUNT = {
+    jeopardy: s => (s.categories || []).length,
+    wheel: s => (s.puzzles || []).length,
+    millionaire: s => ["easy", "medium", "hard"].reduce((n, t) => n + (s[t] || []).length, 0),
+    feud: s => (s.surveys || []).length,
+    chain: s => (s.chains || []).length,
+    price: s => (s.items || []).length,
+    pyl: s => (s.questions || []).length,
+  };
+  const topicCount = (game, id) => {
+    const c = GN.content[id], f = COUNT[game];
+    return c && f ? f(GN.section(game, c) || {}) : null;
+  };
+  // Load every visible topic in the background so the tiles can show their counts.
+  GN.topicGroups = topicGroups;
+  GN.VIBE_HELP = VIBE_HELP;
+  const loadCounts = () => Promise.all(GN.visibleThemes().map(t => GN.loadTheme(t.id).catch(() => null)));
+
   /* ---------- Topic picker (setup screens) ---------- */
   GN.mountPicker = (container, { game, onChange } = {}) => {
     let sel = GN.getPick(game);
@@ -509,14 +571,18 @@
       const lv = GN.LEVELS[game], level = GN.levelFor(game), tm = GN.TIMERS[game], secs = GN.timerFor(game);
       const levels = lv ? ["easy", "medium", "hard", ...(lv.content ? ["mixed"] : [])] : [];
       const picked = sel.kind === "topics" ? sel.ids : [];
+      const vibe = GN.vibe();
       container.innerHTML = `
         <div class="gk-picker">
           <div class="gk-head"><span class="gk-title">${topicsOn ? "Topics" : "Game"}</span><span class="gk-current">${esc(current)}</span>
             <button type="button" class="gk-btn gk-gear" data-act="settings" aria-label="Settings: look, sounds, 18+ and drinking">⚙ Settings</button></div>
-          ${topicsOn ? `<small class="gk-set-help gk-top-help">Pick one or mix several — questions come from every topic you pick.</small>
-          <div class="gk-tiles" role="group" aria-label="Topics">
-            ${themes.map(t => { const on = picked.includes(t.id); return `<button type="button" class="gk-tile topic${on ? " on" : ""}" aria-pressed="${on}" data-topic="${esc(t.id)}" style="${tileStyle(t.look)}" title="${esc(t.blurb || "")}"><span class="e" aria-hidden="true">${t.emoji}</span><span class="n">${esc(t.name)}</span></button>`; }).join("")}
-          </div>` : ""}
+          ${topicsOn ? `<div class="gk-set gk-vibe"><span class="gk-set-label">Vibe</span><div class="gk-seg" role="radiogroup" aria-label="Vibe">
+              ${GN.VIBES.map(([v, l]) => `<button type="button" role="radio" aria-checked="${v === vibe}" class="${v === vibe ? "on" : ""}${v === "spicy" && !GN.adultOn() ? " locked" : ""}" data-vibe="${v}" title="${v === "spicy" && !GN.adultOn() ? "Adults only: asks to turn on 18+" : ""}">${l}</button>`).join("")}
+            </div><small>${esc(VIBE_HELP[vibe])}</small></div>
+          <small class="gk-set-help gk-top-help">Pick one topic or mix several — questions come from every topic you pick. Numbers show how many ${esc(UNIT[game] || "questions")} each has.</small>
+          ${topicGroups(themes).map(([g, list]) => `<div class="gk-sub">${esc(g)}</div><div class="gk-tiles" role="group" aria-label="${esc(g)}">
+            ${list.map(t => { const on = picked.includes(t.id), n = topicCount(game, t.id); return `<button type="button" class="gk-tile topic${on ? " on" : ""}" aria-pressed="${on}" data-topic="${esc(t.id)}" style="${tileStyle(t.look)}" title="${esc(t.blurb || "")}"><span class="e" aria-hidden="true">${t.emoji}</span><span class="n">${esc(t.name)}</span><span class="gk-count-badge" data-count="${esc(t.id)}">${n == null ? "" : n}</span></button>`; }).join("")}
+          </div>`).join("")}` : ""}
           ${mine.length ? `<div class="gk-sub">My games</div><div class="gk-tiles">
             ${mine.map(p => `<button type="button" class="gk-tile mine${sel.kind === "custom" && sel.id === p.id ? " on" : ""}" aria-pressed="${sel.kind === "custom" && sel.id === p.id}" data-pack="${esc(p.id)}" style="${tileStyle(GN.theme(p.look)?.look)}"><span class="e" aria-hidden="true">✏️</span><span class="n">${esc(p.name)}</span></button>`).join("")}
           </div>` : ""}
@@ -550,6 +616,12 @@
       container.querySelector('[data-act="import"]').addEventListener("click", () => importFile(game).then(p => { GN.toast(`Imported “${esc(p.name)}”!`, "good"); select({ kind: "custom", id: p.id }); }, e => GN.toast(esc(e.message), "bad")));
       container.querySelectorAll("[data-level]").forEach(b => b.addEventListener("click", () => { GN.setLevel(game, b.dataset.level); render(); }));
       container.querySelector('[data-act="timer"]')?.addEventListener("change", e => { GN.setTimer(game, Number(e.target.value)); render(); });
+      container.querySelectorAll("[data-vibe]").forEach(b => b.addEventListener("click", async () => {
+        if (b.dataset.vibe === "spicy" && !GN.adultOn() && !(await GN.setAdult(true))) return;
+        GN.setVibe(b.dataset.vibe);
+        render();
+      }));
+      if (topicsOn) loadCounts(game).then(() => container.querySelectorAll("[data-count]").forEach(el => { const n = topicCount(game, el.dataset.count); el.textContent = n == null ? "" : n; }));
     }
     // Called when the editor closes: play a saved game, or just refresh the list.
     function done(result) {

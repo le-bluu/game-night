@@ -55,6 +55,27 @@
   .theme.on { border-color: var(--ga); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ga) 45%, transparent); }
   .theme.on::after { content: "✓"; position: absolute; top: -8px; right: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ga); color: #111; font-size: 12px; }
   .themes-head p { flex: 1; }
+  .themes + .themes { margin-top: 22px; }
+  .preset-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 10px; }
+  .preset { position: relative; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; border: 2px solid rgba(255,255,255,.16); background: linear-gradient(140deg, var(--g1), var(--g2)); color: #fff; font: inherit; text-align: left; cursor: pointer; transition: transform .12s, border-color .12s, box-shadow .12s; }
+  .preset:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.5); }
+  .preset.on { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,210,63,.45); }
+  .preset .e { font-size: 30px; line-height: 1; }
+  .preset b { display: block; font-size: 17px; }
+  .preset small { display: block; font-weight: 700; font-size: 12.5px; opacity: .88; }
+  .custom summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; cursor: pointer; list-style: none; }
+  .custom summary::-webkit-details-marker { display: none; }
+  .custom summary h2 { margin: 0; font-size: 26px; }
+  .custom summary h2::after { content: " ▾"; font-size: 18px; opacity: .7; }
+  .custom[open] summary h2::after { content: " ▴"; }
+  .custom summary span { color: var(--muted); font-weight: 700; }
+  .custom summary span b { color: #fff; }
+  .vibe-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 4px; color: var(--soft); font-weight: 700; }
+  .vibe-row .gk-seg button.on { background: var(--gold); color: #1a0b33; }
+  .group-label { margin: 14px 2px 8px; font-weight: 900; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .card.suggested { box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 0 3px var(--gold); }
+  .card .suggest { position: absolute; top: 14px; left: 14px; padding: 3px 10px; border-radius: 999px; background: #fff; color: #1a0b33; font-weight: 900; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .card.suggested .emoji { margin-top: 18px; }
   #settingsBtn { color: #fff; }
 
   main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 20px; }
@@ -92,19 +113,27 @@
   <p class="tagline">Pick a theme and a game — you're the host! Share your screen and click for everyone.</p>
 </header>
 
-<section class="themes" aria-labelledby="themesTitle">
+<section class="themes" aria-labelledby="presetTitle">
   <div class="themes-head">
-    <h2 class="display" id="themesTitle">1. Pick your topics</h2>
-    <p id="themeNote"></p>
+    <h2 class="display" id="presetTitle">1. Quick start</h2>
+    <p>One click sets the topics, vibe and difficulty for every game — then pick a game below.</p>
     <button type="button" class="gk-btn" id="settingsBtn">⚙ Settings</button>
   </div>
-  <div class="theme-row" id="themeRow" role="group" aria-labelledby="themesTitle"></div>
+  <div class="preset-row" id="presetRow"></div>
+</section>
+
+<section class="themes" aria-labelledby="themesTitle">
+  <details class="custom" id="customBox">
+    <summary><h2 class="display" id="themesTitle">2. Or customize</h2><span id="themeNote"></span></summary>
+    <div class="vibe-row" id="vibeRow"></div>
+    <div id="themeRow" role="group" aria-labelledby="themesTitle"></div>
+  </details>
 </section>
 
 <main>
-  <h2 class="display" style="margin:0 0 12px;font-size:26px">2. Pick a game</h2>
+  <h2 class="display" style="margin:0 0 12px;font-size:26px">3. Pick a game</h2>
   <div class="grid">
-    <a class="card" href="jeopardy.html" data-key="jeopardy-save-v1" style="--a:#1d2bb8;--b:#c99a00">
+    <a class="card" data-game="jeopardy" href="jeopardy.html" data-key="jeopardy-save-v1" style="--a:#1d2bb8;--b:#c99a00">
       <span class="saved" hidden>Saved game</span>
       <div class="emoji" aria-hidden="true">🟦</div>
       <h2 class="display">Jeopardy</h2>
@@ -112,7 +141,7 @@
       <div class="tags"><span>2–8 players</span><span>Trivia</span></div>
       <span class="play">Play →</span>
     </a>
-    <a class="card" href="wheel-of-fortune.html" data-key="wheel-of-fortune-save-v1" style="--a:#4a1fb0;--b:#f2b705">
+    <a class="card" data-game="wheel" href="wheel-of-fortune.html" data-key="wheel-of-fortune-save-v1" style="--a:#4a1fb0;--b:#f2b705">
       <span class="saved" hidden>Saved game</span>
       <div class="emoji" aria-hidden="true">🎡</div>
       <h2 class="display">Wheel of Fortune</h2>
@@ -120,7 +149,7 @@
       <div class="tags"><span>2–8 players</span><span>Word puzzle</span></div>
       <span class="play">Play →</span>
     </a>
-    <a class="card" href="deal-or-no-deal.html" data-key="deal-or-no-deal-save-v1" style="--a:#0a2252;--b:#c99300">
+    <a class="card" data-game="deal" href="deal-or-no-deal.html" data-key="deal-or-no-deal-save-v1" style="--a:#0a2252;--b:#c99300">
       <span class="saved" hidden>Saved game</span>
       <div class="emoji" aria-hidden="true">💼</div>
       <h2 class="display">Deal or No Deal</h2>
@@ -128,7 +157,7 @@
       <div class="tags"><span>1–8 players</span><span>Nerves</span></div>
       <span class="play">Play →</span>
     </a>
-    <a class="card" href="millionaire.html" data-key="millionaire-save-v1" style="--a:#10154a;--b:#6a4cff">
+    <a class="card" data-game="millionaire" href="millionaire.html" data-key="millionaire-save-v1" style="--a:#10154a;--b:#6a4cff">
       <span class="saved" hidden>Saved game</span>
       <div class="emoji" aria-hidden="true">💰</div>
       <h2 class="display">Millionaire</h2>
@@ -136,7 +165,7 @@
       <div class="tags"><span>1–8 players</span><span>Trivia</span></div>
       <span class="play">Play →</span>
     </a>
-    <a class="card" href="family-feud.html" data-key="family-feud-save-v1" style="--a:#1f4fd8;--b:#e0a800">
+    <a class="card" data-game="feud" href="family-feud.html" data-key="family-feud-save-v1" style="--a:#1f4fd8;--b:#e0a800">
       <span class="saved" hidden>Saved game</span>
       <div class="emoji" aria-hidden="true">📋</div>
       <h2 class="display">Family Feud</h2>
@@ -144,7 +173,7 @@
       <div class="tags"><span>2 teams</span><span>Surveys</span></div>
       <span class="play">Play →</span>
     </a>
-    <a class="card" href="chain-reaction.html" data-key="chain-reaction-save-v1" style="--a:#0a1f3f;--b:#0891b2">
+    <a class="card" data-game="chain" href="chain-reaction.html" data-key="chain-reaction-save-v1" style="--a:#0a1f3f;--b:#0891b2">
       <span class="saved" hidden>Saved game</span>
       <div class="emoji" aria-hidden="true">⛓️</div>
       <h2 class="display">Chain Reaction</h2>
@@ -152,7 +181,7 @@
       <div class="tags"><span>2–8 players</span><span>Word game</span></div>
       <span class="play">Play →</span>
     </a>
-    <a class="card" href="price-is-right.html" data-key="price-is-right-save-v1" style="--a:#6a1fb0;--b:#ff4fa3">
+    <a class="card" data-game="price" href="price-is-right.html" data-key="price-is-right-save-v1" style="--a:#6a1fb0;--b:#ff4fa3">
       <span class="saved" hidden>Saved game</span>
       <div class="emoji" aria-hidden="true">🏷️</div>
       <h2 class="display">The Price Is Right</h2>
@@ -160,7 +189,7 @@
       <div class="tags"><span>2–8 players</span><span>Pricing</span></div>
       <span class="play">Play →</span>
     </a>
-    <a class="card" href="press-your-luck.html" data-key="press-your-luck-save-v1" style="--a:#0d1f8a;--b:#e8291c">
+    <a class="card" data-game="pyl" href="press-your-luck.html" data-key="press-your-luck-save-v1" style="--a:#0d1f8a;--b:#e8291c">
       <span class="saved" hidden>Saved game</span>
       <div class="emoji" aria-hidden="true">😈</div>
       <h2 class="display">Press Your Luck</h2>
@@ -182,22 +211,86 @@
 <script>
   const GN = GameNight, esc = GN.util.esc;
 
+  const ALL_GAMES = ["jeopardy", "wheel", "deal", "millionaire", "feud", "chain", "price", "pyl"];
+  // Ready-made game nights: topics, vibe, difficulty for every game, and the games that suit them best.
+  const PRESETS = [
+    { id: "family", emoji: "👨‍👩‍👧", name: "Family Night", blurb: "All ages, clean fun", g1: "#2b7de9", g2: "#123a7a",
+      topics: ["party", "animals", "disney", "food"], vibe: "family", level: "mixed", games: ["feud", "wheel", "price", "jeopardy"] },
+    { id: "kids", emoji: "🎈", name: "Kids Party", blurb: "Easy and silly", g1: "#7209b7", g2: "#3a0ca3",
+      topics: ["kids", "disney", "animals"], vibe: "family", level: "easy", games: ["wheel", "price", "chain", "pyl"] },
+    { id: "laughs", emoji: "😂", name: "Laugh Night", blurb: "Cheeky questions, teen-friendly", g1: "#ff4f8b", g2: "#8a1f6b",
+      topics: ["funny", "party", "pop-culture"], vibe: "funny", level: "mixed", games: ["feud", "pyl", "jeopardy", "wheel"] },
+    { id: "drinks", emoji: "🍻", name: "Friends & Drinks", blurb: "18+ · spicy · drinking rules on", g1: "#b5174f", g2: "#4a0a24", adult: true, drinking: true,
+      topics: ["after-dark", "funny", "party", "pop-culture"], vibe: "spicy", level: "mixed", games: ["feud", "pyl", "deal", "jeopardy"] },
+    { id: "trivia", emoji: "🧠", name: "Trivia Buffs", blurb: "Hard questions, all topics", g1: "#0f766e", g2: "#0a2e3a",
+      topics: ["party", "pop-culture", "sports", "throwback", "video-games"], vibe: "family", level: "hard", games: ["jeopardy", "millionaire", "chain"] },
+    { id: "holiday", emoji: "🎄", name: "Holiday Party", blurb: "Festive and funny", g1: "#c62828", g2: "#14532d",
+      topics: ["holidays", "food", "party"], vibe: "funny", level: "mixed", games: ["feud", "wheel", "price", "jeopardy"] },
+  ];
+  const PRESET_KEY = "gamenight-preset";
+  const store = GN.util.store;
+
+  async function applyPreset(p) {
+    if (p.adult && !GN.adultOn() && !(await GN.setAdult(true))) return;
+    GN.setTopics(p.topics.filter(id => GN.visibleThemes().some(t => t.id === id)));
+    GN.setVibe(p.vibe);
+    ALL_GAMES.forEach(g => {
+      GN.setLevel(g, GN.LEVELS[g]?.content || p.level !== "mixed" ? p.level : "medium");
+      try { localStorage.removeItem(`gamenight-pick-${g}`); } catch (e) {}
+    });
+    if (p.drinking) GN.setDrinking(true);
+    store.set(PRESET_KEY, p.id);
+    renderAll();
+    GN.toast(`${p.emoji} ${esc(p.name)} is set — now pick a game!`, "good");
+    document.querySelector(".card.suggested")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function renderPresets() {
+    const cur = store.get(PRESET_KEY, null);
+    const row = document.getElementById("presetRow");
+    row.innerHTML = PRESETS.map(p => `<button type="button" class="preset${p.id === cur ? " on" : ""}" aria-pressed="${p.id === cur}" data-preset="${p.id}" style="--g1:${p.g1};--g2:${p.g2}">
+      <span class="e" aria-hidden="true">${p.emoji}</span><span><b>${esc(p.name)}</b><small>${esc(p.blurb)}</small></span></button>`).join("");
+    row.querySelectorAll("[data-preset]").forEach(b => b.addEventListener("click", () => applyPreset(PRESETS.find(p => p.id === b.dataset.preset))));
+    // Highlight the games that suit the chosen preset.
+    const p = PRESETS.find(x => x.id === cur);
+    document.querySelectorAll(".card").forEach(card => {
+      const game = card.dataset.game, on = !!p && p.games.includes(game);
+      card.classList.toggle("suggested", on);
+      card.querySelector(".suggest")?.remove();
+      if (on) card.insertAdjacentHTML("afterbegin", `<span class="suggest">${p.emoji} Suggested</span>`);
+    });
+  }
+
+  // Changing topics or vibe by hand means you're no longer on a preset.
+  const custom = () => { store.remove(PRESET_KEY); renderAll(); };
+
   function renderThemes() {
     const visible = GN.visibleThemes();
     const picked = GN.topics();
+    const vibe = GN.vibe();
+    document.getElementById("vibeRow").innerHTML = `<span>Vibe</span><div class="gk-seg" role="radiogroup" aria-label="Vibe">
+      ${GN.VIBES.map(([v, l]) => `<button type="button" role="radio" aria-checked="${v === vibe}" class="${v === vibe ? "on" : ""}" data-vibe="${v}">${l}</button>`).join("")}</div>
+      <small>${esc(GN.VIBE_HELP[vibe])}</small>`;
+    document.querySelectorAll("#vibeRow [data-vibe]").forEach(b => b.addEventListener("click", async () => {
+      if (b.dataset.vibe === "spicy" && !GN.adultOn() && !(await GN.setAdult(true))) return;
+      GN.setVibe(b.dataset.vibe);
+      custom();
+    }));
     const row = document.getElementById("themeRow");
-    row.innerHTML = visible.map(t => {
+    row.innerHTML = GN.topicGroups(visible).map(([g, list]) => `<div class="group-label">${esc(g)}</div><div class="theme-row">${list.map(t => {
       const look = t.look || { tile1: "#ff4fa3", bg2: "#3a0f7a", accent: "#ffd23f" };
       const on = picked.includes(t.id);
       return `<button type="button" class="theme${on ? " on" : ""}" aria-pressed="${on}" data-id="${esc(t.id)}" style="--g1:${look.tile1};--g2:${look.bg2};--ga:${look.accent}">
         <span class="e" aria-hidden="true">${t.emoji}</span><span class="n">${esc(t.name)}<small>${esc(t.blurb || "")}</small></span></button>`;
-    }).join("");
-    row.querySelectorAll(".theme").forEach(b => b.addEventListener("click", () => { GN.toggleTopic(b.dataset.id); renderThemes(); }));
-    document.getElementById("themeNote").innerHTML = `Pick one or mix several. Games ask questions from <b>${esc(GN.labelFor("jeopardy", { kind: "topics", ids: picked }))}</b>`;
+    }).join("")}</div>`).join("");
+    row.querySelectorAll(".theme").forEach(b => b.addEventListener("click", () => { GN.toggleTopic(b.dataset.id); custom(); }));
+    document.getElementById("themeNote").innerHTML = `Playing <b>${esc(GN.labelFor("jeopardy", { kind: "topics", ids: picked }))}</b> · ${esc(GN.VIBES.find(v => v[0] === vibe)[1])}`;
   }
 
-  document.getElementById("settingsBtn").addEventListener("click", () => GN.openSettings({ onChange: renderThemes }));
-  renderThemes();
+  function renderAll() { renderPresets(); renderThemes(); }
+
+  document.getElementById("settingsBtn").addEventListener("click", () => GN.openSettings({ onChange: renderAll }));
+  renderAll();
 
   // Flag games that have a saved, unfinished game in this browser.
   document.querySelectorAll(".card[data-key]").forEach(card => {
